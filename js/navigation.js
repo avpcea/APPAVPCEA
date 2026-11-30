@@ -90,7 +90,7 @@ async function cargarCatalogoPublicoVoluntarios(screenId) {
             const nrps = (resNrp.data || []).map(i => ({ ...i, _tipo: 'NRP', _tabla: 'preventivos', _color: '#b45309', _badge: '🛡️ PREVENTIVO' }));
             elementos = [...oprs, ...nrps].sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
         } else {
-            const resEmr = await supabase.from('emergencias').select('*').order('id', { ascending: false });
+            const resEmr = await supabase.from('emergencias').select('*').is('fecha_fin', null).order('id', { ascending: false });
             if (resEmr.error) throw new Error(`Error emergencias: ${resEmr.error.message}`);
             elementos = (resEmr.data || []).map(i => ({ ...i, _tipo: 'EMR', _tabla: 'emergencias', _color: '#dc2626', _badge: '🚨 EMERGENCIA' }));
         }
