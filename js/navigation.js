@@ -1,3 +1,32 @@
+let ac = null, os = null;
+
+export function activarPitidoEmergencia() {
+    if (os) return;
+    try {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        os = ac.createOscillator();
+        const g = ac.createGain();
+        os.type = 'sine';
+        os.frequency.setValueAtTime(880, ac.currentTime);
+        g.gain.setValueAtTime(0.4, ac.currentTime);
+        os.connect(g);
+        g.connect(ac.destination);
+        os.start();
+    } catch (e) {}
+}
+
+export function detenerPitidoEmergencia() {
+    if (os) {
+        try {
+            os.stop();
+            os.disconnect();
+            if (ac && ac.state !== 'closed') ac.close();
+        } catch (e) {}
+        os = null;
+        ac = null;
+    }
+}
+
 async function cargarCatalogoPublicoVoluntarios(screenId) {
     const contenedorPantalla = document.getElementById(screenId);
     if (!contenedorPantalla) return;
