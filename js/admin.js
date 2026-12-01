@@ -223,6 +223,63 @@ export async function cargarHorasAdmin() {
     }
 }
 
+export async function cargarRolesAdmin() {
+    const contenedor = document.getElementById('contenedor-roles-admin');
+    if (!contenedor) return;
+
+    contenedor.innerHTML = `<p style="padding:15px; color:#4b5563;">Cargando permisos de dispositivos...</p>`;
+
+    try {
+        const [resUsers, resDisp] = await Promise.all([
+            supabase.from('usuarios').select('id, nombre').order('nombre', { ascending: true }),
+            supabase.from('dispositivos').select('id, rol')
+        ]);
+        if (resUsers.error) throw resUsers.error;
+        if (resDisp.error) throw resDisp.error;
+
+        const mapaRoles = {};
+        (resDisp.data || []).forEach(d => { mapaRoles[String(d.id)] = d.rol || 'voluntario'; });
+
+        const filas = (resUsers.data || []).map(u => {
+            const rolActual = mapaRoles[String(u.id)] || 'voluntario';
+            return `<tr style="border-bottom:1px solid #e5e7eb;">
+                <td style="padding:10px; color:#1f2937; font-weight:500;">${escapeHTML(u.nombre)}</td>
+                <td style="padding:10px; text-align:right;">
+                    <select class="select-rol-usuario" data-uid="${u.id}" style="padding:6px; border:1px solid #ccc; border-radius:4px; font-weight:bold; background:#fff;">
+                        <option value="voluntario" ${rolActual === 'voluntario' ? 'selected' : ''}>Voluntario</option>
+                        <option value="admin" ${rolActual === 'admin' ? 'selected' : ''}>Admin</option>
+                        <option value="superadmin" ${rolActual === 'superadmin' ? 'selected' : ''}>Superadmin</option>
+                    </select>
+                </td>
+            </tr>`;
+        }).join('');
+
+        contenedor.innerHTML = `<table style="width:100%; border-collapse:collapse; font-family:sans-serif; text-align:left; font-size:14px;">
+            <thead><tr style="background:#f3f4f6; border-bottom:1px solid #e5e7eb;">
+                <th style="padding:10px;">Voluntario</th><th style="padding:10px; text-align:right;">Rol Asignado</th>
+            </tr></thead><tbody>${filas}</tbody></table>`;
+
+        contenedor.querySelectorAll('.select-rol-usuario').forEach(sel => {
+            sel.addEventListener('change', async (e) => {
+                const targetId = e.target.getAttribute('data-uid');
+                const nuevoRol = e.target.value;
+                e.target.disabled = true;
+                try {
+                    const { error } = await supabase.from('dispositivos').upsert({ id: targetId, rol: nuevoRol }, { onConflict: 'id' });
+                    if (error) throw error;
+                    alert(`Rol actualizado a "${nuevoRol}".`);
+                } catch (err) {
+                    alert(`Error al actualizar rol: ${err.message}`);
+                } finally {
+                    e.target.disabled = false;
+                }
+            });
+        });
+    } catch (err) {
+        contenedor.innerHTML = `<p style="padding:15px; color:#dc2626;">Error al cargar roles: ${err.message}</p>`;
+    }
+}
+
 export async function cargarTodosLosEventosEdge() {
     const cEmergencias = document.getElementById('contenedor-listado-emergencias');
     const cServicios = document.getElementById('contenedor-listado-servicios');
