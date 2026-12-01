@@ -76,8 +76,8 @@ async function cargarCatalogoPublicoVoluntarios(screenId) {
         let elementos = [];
         if (screenId === 'servicios') {
             const [resOpr, resNrp] = await Promise.all([
-                supabase.from('operativos').select('*').order('id', { ascending: false }),
-                supabase.from('preventivos').select('*').order('id', { ascending: false })
+                supabase.from('operativos').select('*').is('fecha_fin', null).order('id', { ascending: false }),
+                supabase.from('preventivos').select('*').is('fecha_fin', null).order('id', { ascending: false })
             ]);
             if (resOpr.error) throw new Error(`Error operativos: ${resOpr.error.message}`);
             if (resNrp.error) throw new Error(`Error preventivos: ${resNrp.error.message}`);
