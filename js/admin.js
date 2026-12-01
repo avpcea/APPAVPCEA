@@ -147,11 +147,11 @@ export async function cargarUsuariosAdmin() {
     const contenedor = document.getElementById('contenedor-usuarios-admin');
     if (!contenedor) return;
 
-    const adminId = window.usuario_id || new URLSearchParams(window.location.search).get('admin_id');
-    contenedor.innerHTML = `<p style="padding:15px; color:#4b5563;">Consultando microservicio de usuarios...</p>`;
+    const uIdActivo = String(window.usuario_id || '');
+    contenedor.innerHTML = `<p style="padding:15px; color:#4b5563;">Consultando voluntarios...</p>`;
 
     try {
-        const res = await fetch(`${supabase.functionsUrl}/admin-list-users-ts?admin_id=${adminId}`);
+        const res = await fetch(`${supabase.functionsUrl}/admin-list-users-ts?admin_id=${uIdActivo}`);
         if (!res.ok) throw new Error('Error al conectar con el servidor de usuarios.');
 
         const { data } = await res.json();
@@ -161,13 +161,18 @@ export async function cargarUsuariosAdmin() {
             return;
         }
 
-        const filas = usuarios.map(user => `
-            <tr style="border-bottom:1px solid #e5e7eb;">
-                <td style="padding:10px; font-weight:bold; color:#1f2937;">${user.codigo_voluntario || '-'}</td>
-                <td style="padding:10px; color:#4b5563;">${escapeHTML(user.nombre)}</td>
+        const filas = usuarios.map(user => {
+            const esMismoUsuario = String(user.id) === uIdActivo;
+            const codigoVisible = esMismoUsuario
+                ? `<span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-family:monospace;">${escapeHTML(user.codigo_voluntario || '-')}</span>`
+                : `<span style="color:#9ca3af; letter-spacing:2px;">••••••</span>`;
+
+            return `<tr style="border-bottom:1px solid #e5e7eb;">
+                <td style="padding:10px; font-weight:bold;">${codigoVisible}</td>
+                <td style="padding:10px; color:#1f2937;">${escapeHTML(user.nombre)}</td>
                 <td style="padding:10px; color:#4b5563;">${escapeHTML(user.telefono || '-')}</td>
-            </tr>
-        `).join('');
+            </tr>`;
+        }).join('');
 
         contenedor.innerHTML = `<table style="width:100%; border-collapse:collapse; font-family:sans-serif; text-align:left; font-size:14px;">
             <thead><tr style="background:#f3f4f6; border-bottom:1px solid #e5e7eb;">
@@ -175,6 +180,46 @@ export async function cargarUsuariosAdmin() {
             </tr></thead><tbody>${filas}</tbody></table>`;
     } catch (err) {
         contenedor.innerHTML = `<p style="padding:15px; color:#dc2626; font-weight:bold;">${err.message}</p>`;
+    }
+}
+
+export async function cargarHorasAdmin() {
+    const contenedor = document.getElementById('contenedor-horas-admin');
+    if (!contenedor) return;
+
+    const anioActual = new Date().getFullYear();
+    contenedor.innerHTML = `<p style="padding:15px; color:#4b5563;">Calculando horas de ${anioActual}...</p>`;
+
+    try {
+        const [resUsers, resHoras] = await Promise.all([
+            supabase.from('usuarios').select('id, nombre').order('nombre', { ascending: true }),
+            supabase.from('horas').select('*')
+        ]);
+        if (resUsers.error) throw resUsers.error;
+        if (resHoras.error) throw resHoras.error;
+
+        const horasAnio = (resHoras.data || []).filter(r => {
+            const a = r['año'] || (r.fecha ? new Date(r.fecha).getFullYear() : null);
+            return Number(a) === anioActual;
+        });
+
+        const filas = (resUsers.data || []).map(u => {
+            const regs = horasAnio.filter(h => String(h.usuario_id) === String(u.id));
+            const total = regs.reduce((sum, r) => sum + (parseFloat(r.horas) || 0), 0);
+            const totalFmt = Number.isInteger(total) ? total : total.toFixed(2);
+            return `<tr style="border-bottom:1px solid #e5e7eb;">
+                <td style="padding:10px; color:#1f2937; font-weight:500;">${escapeHTML(u.nombre)}</td>
+                <td style="padding:10px; text-align:center; color:#6b7280;">${regs.length}</td>
+                <td style="padding:10px; text-align:right; font-weight:bold; color:#7c3aed;">${totalFmt} h</td>
+            </tr>`;
+        }).join('');
+
+        contenedor.innerHTML = `<table style="width:100%; border-collapse:collapse; font-family:sans-serif; text-align:left; font-size:14px;">
+            <thead><tr style="background:#f3f4f6; border-bottom:1px solid #e5e7eb;">
+                <th style="padding:10px;">Voluntario</th><th style="padding:10px; text-align:center;">Servicios</th><th style="padding:10px; text-align:right;">Total (${anioActual})</th>
+            </tr></thead><tbody>${filas}</tbody></table>`;
+    } catch (err) {
+        contenedor.innerHTML = `<p style="padding:15px; color:#dc2626;">Error al cargar horas: ${err.message}</p>`;
     }
 }
 
