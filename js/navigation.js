@@ -1,3 +1,9 @@
+// =========================================================================
+// ARCHIVO: js/navigation.js (BLOQUE 1: AUDIO Y ENRUTADOR)
+// =========================================================================
+import { db as supabase } from './supabase-config.js';
+import { initProfileScreen } from './profile.js';
+
 let ac = null, os = null;
 
 export function activarPitidoEmergencia() {
@@ -27,6 +33,35 @@ export function detenerPitidoEmergencia() {
     }
 }
 
+export function showScreen(screenId) {
+    if (screenId === 'admin') {
+        const adminBtn = document.querySelector('.bottom-nav .nav-btn[data-screen="admin"]');
+        if (adminBtn && adminBtn.style.display === 'none') return;
+    }
+
+    document.querySelectorAll('.app-screen').forEach(screen => {
+        screen.style.display = 'none';
+        screen.classList.remove('screen-active');
+    });
+
+    const currentScreen = document.getElementById(screenId);
+    if (currentScreen) {
+        currentScreen.style.display = 'block';
+        currentScreen.classList.add('screen-active');
+    }
+
+    if (screenId === 'perfil' && window.usuario_id) {
+        currentScreen.innerHTML = `<div style="padding:20px; font-family:sans-serif;"><div id="profile-subscriptions-container"></div></div>`;
+        initProfileScreen(window.usuario_id);
+    }
+
+    if (screenId === 'servicios' || screenId === 'emergencias') {
+        cargarCatalogoPublicoVoluntarios(screenId);
+    }
+}
+// =========================================================================
+// ARCHIVO: js/navigation.js (BLOQUE 2: CATÁLOGOS PÚBLICOS)
+// =========================================================================
 async function cargarCatalogoPublicoVoluntarios(screenId) {
     const contenedorPantalla = document.getElementById(screenId);
     if (!contenedorPantalla) return;
@@ -51,7 +86,6 @@ async function cargarCatalogoPublicoVoluntarios(screenId) {
             const nrps = (resNrp.data || []).map(i => ({ ...i, _tipo: 'NRP', _tabla: 'preventivos', _color: '#b45309', _badge: '🛡️ PREVENTIVO' }));
             elementos = [...oprs, ...nrps].sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
         } else {
-            // Solo emergencias activas que aún NO tienen fecha_fin
             const resEmr = await supabase.from('emergencias').select('*').is('fecha_fin', null).order('id', { ascending: false });
             if (resEmr.error) throw new Error(`Error emergencias: ${resEmr.error.message}`);
             elementos = (resEmr.data || []).map(i => ({ ...i, _tipo: 'EMR', _tabla: 'emergencias', _color: '#dc2626', _badge: '🚨 EMERGENCIA' }));
@@ -61,6 +95,107 @@ async function cargarCatalogoPublicoVoluntarios(screenId) {
     } catch (err) {
         contenedorPantalla.innerHTML = `<p style="padding:20px; font-family:sans-serif; color:#dc2626;">Error: ${err.message}</p>`;
     }
+}
+// =========================================================================
+// ARCHIVO: js/navigation.js (BLOQUE 3: TARJETAS PÚBLICAS Y ALTA/BAJA)
+// =========================================================================
+function renderizarListaPublica(contenedorPantalla, screenId, elementos, misSuscripciones) {
+    const tituloCabecera = screenId === 'emergencias' ? '🚨 Emergencias Activas' : '📋 Servicios Programados';
+    const colorCabecera = screenId === 'emergencias' ? '#dc2626' : '#1f2937';
+
+    contenedorPantalla.innerHTML = `
+        <div style="padding:20px; font-family:sans-serif;">
+            <h2 style="color:${colorCabecera}; margin-bottom:20px;">${tituloCabecera}</h2>
+            <div id="lista-publica-${screenId}" style="display:flex; flex-direction:column; gap:15px;"></div>
+        </div>`;
+    const listaCards = document.getElementById(`lista-publica-${screenId}`);
+
+    if (elementos.length === 0) {
+        listaCards.innerHTML = `<p style="color:#6b7280; font-size:14px; padding:10px; background:#f9fafb; border:1px dashed #d1d5db; border-radius:6px;">No constan servicios programados en esta sección actualmente.</p>`;
+        return;
+    }
+
+    elementos.forEach(item => {
+        const card = document.createElement('div');
+        card.style.cssText = `background:#fff; padding:15px; border-radius:8px; border:1px solid #e5e7eb; border-left:5px solid ${item._color}; box-shadow:0 1px 3px rgba(0,0,0,0.05); display:flex; justify-content:space-between; align-items:center;`;
+
+        const titulo = item.titulo || item.nombre || 'Servicio sin título';
+        const metadata = item.lugar ? `📍 ${escapeHTML(item.lugar)} — 📅 ${item.fecha || ''}` : `📅 ${item.fecha || ''}`;
+        const yaInscrito = misSuscripciones.some(s => String(s.evento_id) === String(item.id) && String(s.tipo).trim().toUpperCase() === item._tipo);
+
+        const textoBoton = yaInscrito ? "❌ Darse de baja" : "✍️ Apuntarme";
+        const estiloBoton = yaInscrito
+            ? `background:#fef2f2; color:#dc2626; border:1px solid #fca5a5; cursor:pointer;`
+            : `background:${item._color}; color:#fff; border:none; cursor:pointer;`;
+
+        card.innerHTML = `
+            <div style="flex:1; padding-right:15px;">
+                <span style="display:inline-block; font-size:11px; font-weight:bold; color:${item._color}; background:#f3f4f6; padding:2px 6px; border-radius:4px; margin-bottom:6px;">${item._badge}</span>
+                <h4 style="margin:0 0 5px 0; color:#111827; font-size:16px;">${escapeHTML(titulo)}</h4>
+                <p style="margin:0 0 6px 0; color:#4b5563; font-size:13px;">${metadata}</p>
+                <p style="margin:0; color:#6b7280; font-size:13px; line-height:1.4;">${escapeHTML(item.descripcion) || 'Sin descripción adicional.'}</p>
+            </div>
+            <button class="btn-autounirse" data-estado="${yaInscrito ? 'inscrito' : 'libre'}" style="padding:8px 14px; border-radius:4px; font-weight:bold; font-size:13px; white-space:nowrap; ${estiloBoton}">${textoBoton}</button>`;
+
+        card.querySelector('.btn-autounirse').addEventListener('click', async (e) => {
+            const btn = e.target;
+            const libre = btn.getAttribute('data-estado') === 'libre';
+            btn.disabled = true;
+            btn.innerText = "Procesando...";
+
+            const ok = libre
+                ? await ejecutarAutoInscripcion(item.id, item._tabla)
+                : await ejecutarBajaDirectaPostgres(item.id, item._tipo);
+
+            if (ok) {
+                btn.setAttribute('data-estado', libre ? 'inscrito' : 'libre');
+                btn.style.cssText = libre
+                    ? `padding:8px 14px; border-radius:4px; font-weight:bold; font-size:13px; white-space:nowrap; background:#fef2f2; color:#dc2626; border:1px solid #fca5a5; cursor:pointer;`
+                    : `padding:8px 14px; border-radius:4px; font-weight:bold; font-size:13px; white-space:nowrap; background:${item._color}; color:#fff; border:none; cursor:pointer;`;
+                btn.innerText = libre ? "❌ Darse de baja" : "✍️ Apuntarme";
+            } else {
+                btn.innerText = libre ? "✍️ Apuntarme" : "❌ Darse de baja";
+            }
+            btn.disabled = false;
+        });
+
+        listaCards.appendChild(card);
+    });
+}
+// =========================================================================
+// ARCHIVO: js/navigation.js (BLOQUE 4: INSCRIPCIONES Y NAVEGACIÓN)
+// =========================================================================
+async function ejecutarAutoInscripcion(elementoId, tablaDestino) {
+    const apiKeySegura = supabase.supabaseKey || "";
+    try {
+        const res = await fetch(`${supabase.functionsUrl}/admin-create-suscripcion-ts`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKeySegura}` },
+            body: JSON.stringify({ usuario_id: window.usuario_id, evento_id: String(elementoId), tipo: tablaDestino })
+        });
+        return res.ok;
+    } catch (err) {
+        return false;
+    }
+}
+
+async function ejecutarBajaDirectaPostgres(elementoId, codigoCortoTipo) {
+    try {
+        const { error } = await supabase.from('suscripciones').delete()
+            .eq('usuario_id', window.usuario_id)
+            .eq('evento_id', String(elementoId))
+            .eq('tipo', codigoCortoTipo);
+        if (error) throw error;
+        return true;
+    } catch (err) {
+        alert(`No se pudo procesar la baja: ${err.message}`);
+        return false;
+    }
+}
+
+function escapeHTML(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));
 }
 
 export async function initNavigation(callbacks = {}) {
@@ -89,10 +224,7 @@ export async function initNavigation(callbacks = {}) {
         button.addEventListener('click', (e) => {
             e.preventDefault();
             const targetScreen = button.getAttribute('data-screen');
-            if (targetScreen === 'admin' && !esAdmin) {
-                alert("Acceso denegado: No tienes permisos de administrador.");
-                return;
-            }
+            if (targetScreen === 'admin' && !esAdmin) return alert("Acceso denegado.");
             if (targetScreen) {
                 showScreen(targetScreen);
                 navButtons.forEach(btn => btn.classList.remove('active'));
@@ -139,9 +271,8 @@ export async function cargarListadoAdmin() {
             </form>
             <div id="contenedor-listado-emergencias" style="background:#f9f9f9; padding:12px; border-radius:6px; border:1px solid #e5e7eb;"></div>
         </div>
-
         <div id="tab-servicios" class="admin-tab-content" style="display:none; background:#fff; padding:20px; border-radius:8px; border:1px solid #e5e7eb; border-top:4px solid #0284c7;">
-            <h3 style="margin-top:0; color:#1f2937; margin-bottom:15px;">📋 Gestión de Servicios (Operativos y Preventivos)</h3>
+            <h3 style="margin-top:0; color:#1f2937; margin-bottom:15px;">📋 Gestión de Servicios (OPR / NRP)</h3>
             <form id="form-servicios-unificado" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:20px;">
                 <select name="tipo_servicio" required onchange="this.closest('.admin-tab-content').style.borderTopColor = this.value === 'OPR' ? '#0284c7' : '#b45309'" style="padding:8px; border:1px solid #ccc; border-radius:4px; font-weight:bold;">
                     <option value="OPR">🔧 Operativo (OPR)</option><option value="NRP">🛡️ Preventivo (NRP)</option>
@@ -149,7 +280,7 @@ export async function cargarListadoAdmin() {
                 <input type="text" name="titulo" placeholder="Título del servicio" required style="padding:8px; border:1px solid #ccc; border-radius:4px;">
                 <input type="text" name="lugar" placeholder="Ubicación / Lugar" style="padding:8px; border:1px solid #ccc; border-radius:4px;">
                 <input type="date" name="fecha" required style="padding:8px; border:1px solid #ccc; border-radius:4px;">
-                <textarea name="descripcion" placeholder="Descripción y detalles operativos..." rows="2" style="grid-column: 1 / -1; padding:8px; border:1px solid #ccc; border-radius:4px; font-family:inherit;"></textarea>
+                <textarea name="descripcion" placeholder="Descripción..." rows="2" style="grid-column: 1 / -1; padding:8px; border:1px solid #ccc; border-radius:4px; font-family:inherit;"></textarea>
                 <button type="submit" style="grid-column: 1 / -1; background:#1f2937; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:bold; height:38px;">Publicar Servicio</button>
             </form>
             <div id="contenedor-listado-servicios" style="background:#f9f9f9; padding:12px; border-radius:6px; border:1px solid #e5e7eb;"></div>
@@ -164,12 +295,10 @@ export async function cargarListadoAdmin() {
             </form>
             <div id="contenedor-usuarios-admin" style="background:#f9f9f9; padding:12px; border-radius:6px; border:1px solid #e5e7eb;"></div>
         </div>
-
         <div id="tab-horas" class="admin-tab-content" style="display:none; background:#fff; padding:20px; border-radius:8px; border:1px solid #e5e7eb; border-top:4px solid #7c3aed;">
             <h3 style="margin-top:0; color:#7c3aed; margin-bottom:15px;">⏱️ Resumen de Horas por Voluntario</h3>
             <div id="contenedor-horas-admin" style="background:#f9f9f9; padding:12px; border-radius:6px; border:1px solid #e5e7eb;"></div>
         </div>
-
         ${esSuperAdmin ? `
         <div id="tab-roles" class="admin-tab-content" style="display:none; background:#fff; padding:20px; border-radius:8px; border:1px solid #e5e7eb; border-top:4px solid #d97706;">
             <h3 style="margin-top:0; color:#d97706; margin-bottom:15px;">👑 Control de Roles y Permisos</h3>
@@ -183,8 +312,7 @@ export async function cargarListadoAdmin() {
                 <button type="submit" style="padding:9px 15px; background:#4b5563; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:bold; height:35px;">Guardar</button>
             </form>
         </div>` : ''}
-      </div>
-    `;
+      </div>`;
 
     const coloresTab = { 'tab-emergencias': '#dc2626', 'tab-servicios': '#0284c7', 'tab-voluntarios': '#059669', 'tab-horas': '#7c3aed', 'tab-roles': '#d97706', 'tab-sistema': '#4b5563' };
     adminScreen.querySelectorAll('.admin-tab-btn').forEach(btn => {
@@ -203,9 +331,6 @@ export async function cargarListadoAdmin() {
     adminModule.initAdminFormListeners();
     adminModule.cargarUsuariosAdmin();
     adminModule.cargarHorasAdmin();
-    if (esSuperAdmin) {
-        adminModule.cargarRolesAdmin();
-        adminModule.cargarConfiguracionesGlobalesForm?.();
-    }
+    if (esSuperAdmin) { adminModule.cargarRolesAdmin(); adminModule.cargarConfiguracionesGlobalesForm?.(); }
     await adminModule.cargarTodosLosEventosEdge();
 }
