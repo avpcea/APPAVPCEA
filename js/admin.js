@@ -183,44 +183,95 @@ export async function cargarUsuariosAdmin() {
     }
 }
 
-export async function cargarHorasAdmin() {
+let cacheHorasExport = { anio: new Date().getFullYear(), filas: [] };
+
+export async function cargarHorasAdmin(anioSeleccionado = null) {
     const contenedor = document.getElementById('contenedor-horas-admin');
     if (!contenedor) return;
 
     const anioActual = new Date().getFullYear();
-    contenedor.innerHTML = `<p style="padding:15px; color:#4b5563;">Calculando horas de ${anioActual}...</p>`;
+    contenedor.innerHTML = `<p style="padding:15px; color:#4b5563;">Calculando horas...</p>`;
 
     try {
         const [resUsers, resHoras] = await Promise.all([
-            supabase.from('usuarios').select('id, nombre').order('nombre', { ascending: true }),
-            supabase.from('horas').select('*')
+            supabase.from('usuarios').select('id, nombre, codigo_voluntario').order('nombre', { ascending: true }),
+            supabase.from('horas').select('usuario_id, tipo, horas, "año"')
         ]);
         if (resUsers.error) throw resUsers.error;
         if (resHoras.error) throw resHoras.error;
 
-        const horasAnio = (resHoras.data || []).filter(r => {
-            const a = r['año'] || (r.fecha ? new Date(r.fecha).getFullYear() : null);
-            return Number(a) === anioActual;
-        });
+        const todasHoras = resHoras.data || [];
+        const aniosSet = new Set([anioActual, ...todasHoras.map(r => Number(r['año'])).filter(Boolean)]);
+        const aniosOrdenados = Array.from(aniosSet).sort((a, b) => b - a);
+        const anioFiltro = anioSeleccionado ? Number(anioSeleccionado) : aniosOrdenados[0];
 
-        const filas = (resUsers.data || []).map(u => {
-            const regs = horasAnio.filter(h => String(h.usuario_id) === String(u.id));
-            const total = regs.reduce((sum, r) => sum + (parseFloat(r.horas) || 0), 0);
-            const totalFmt = Number.isInteger(total) ? total : total.toFixed(2);
-            return `<tr style="border-bottom:1px solid #e5e7eb;">
-                <td style="padding:10px; color:#1f2937; font-weight:500;">${escapeHTML(u.nombre)}</td>
-                <td style="padding:10px; text-align:center; color:#6b7280;">${regs.length}</td>
-                <td style="padding:10px; text-align:right; font-weight:bold; color:#7c3aed;">${totalFmt} h</td>
-            </tr>`;
-        }).join('');
+        const horasAnio = todasHoras.filter(r => Number(r['año']) === anioFiltro);
+        const fmt = n => (Number.isInteger(n) ? n : Number(n.toFixed(2)));
 
-        contenedor.innerHTML = `<table style="width:100%; border-collapse:collapse; font-family:sans-serif; text-align:left; font-size:14px;">
-            <thead><tr style="background:#f3f4f6; border-bottom:1px solid #e5e7eb;">
-                <th style="padding:10px;">Voluntario</th><th style="padding:10px; text-align:center;">Servicios</th><th style="padding:10px; text-align:right;">Total (${anioActual})</th>
-            </tr></thead><tbody>${filas}</tbody></table>`;
+        cacheHorasExport = {
+            anio: anioFiltro,
+            filas: (resUsers.data || []).map(u => {
+                const regs = horasAnio.filter(h => String(h.usuario_id) === String(u.id));
+                const sumarTipo = t => regs.filter(r => String(r.tipo).trim().toUpperCase() === t).reduce((s, r) => s + (parseFloat(r.horas) || 0), 0);
+                const opr = sumarTipo('OPR'), nrp = sumarTipo('NRP'), emr = sumarTipo('EMR');
+                const total = regs.reduce((s, r) => s + (parseFloat(r.horas) || 0), 0);
+                return { codigo: u.codigo_voluntario || '-', nombre: u.nombre, servicios: regs.length, opr: fmt(opr), nrp: fmt(nrp), emr: fmt(emr), total: fmt(total) };
+            })
+        };
+
+        const opcionesAnio = aniosOrdenados.map(a => `<option value="${a}" ${a === anioFiltro ? 'selected' : ''}>Año ${a}</option>`).join('');
+        const filasHTML = cacheHorasExport.filas.map(f => `<tr style="border-bottom:1px solid #e5e7eb;">
+            <td style="padding:8px; color:#1f2937; font-weight:500;">${escapeHTML(f.nombre)}</td>
+            <td style="padding:8px; text-align:center; color:#6b7280;">${f.servicios}</td>
+            <td style="padding:8px; text-align:right; color:#0284c7;">${f.opr}h</td>
+            <td style="padding:8px; text-align:right; color:#b45309;">${f.nrp}h</td>
+            <td style="padding:8px; text-align:right; color:#dc2626;">${f.emr}h</td>
+            <td style="padding:8px; text-align:right; font-weight:bold; color:#7c3aed;">${f.total}h</td>
+        </tr>`).join('');
+
+        contenedor.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                <select id="select-anio-horas" style="padding:6px 10px; border:1px solid #d1d5db; border-radius:6px; font-weight:bold; background:#fff;">${opcionesAnio}</select>
+                <button id="btn-exportar-horas-csv" type="button" style="padding:6px 12px; background:#059669; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer; font-size:13px;">📥 Exportar CSV (${anioFiltro})</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse; font-family:sans-serif; text-align:left; font-size:13px;">
+                    <thead><tr style="background:#f3f4f6; border-bottom:1px solid #e5e7eb;">
+                        <th style="padding:8px;">Voluntario</th><th style="padding:8px; text-align:center;">Serv.</th>
+                        <th style="padding:8px; text-align:right;">OPR</th><th style="padding:8px; text-align:right;">NRP</th>
+                        <th style="padding:8px; text-align:right;">EMR</th><th style="padding:8px; text-align:right;">Total</th>
+                    </tr></thead><tbody>${filasHTML}</tbody>
+                </table>
+            </div>`;
+
+        document.getElementById('select-anio-horas')?.addEventListener('change', e => cargarHorasAdmin(e.target.value));
+        document.getElementById('btn-exportar-horas-csv')?.addEventListener('click', exportarHorasCSV);
     } catch (err) {
         contenedor.innerHTML = `<p style="padding:15px; color:#dc2626;">Error al cargar horas: ${err.message}</p>`;
     }
+}
+
+function exportarHorasCSV() {
+    const { anio, filas } = cacheHorasExport;
+    const cabecera = ['Codigo', 'Voluntario', 'Servicios', 'Horas OPR', 'Horas NRP', 'Horas EMR', `Total Horas ${anio}`];
+    const lineas = filas.map(f => [
+        `"${String(f.codigo).replace(/"/g, '""')}"`,
+        `"${String(f.nombre).replace(/"/g, '""')}"`,
+        f.servicios,
+        String(f.opr).replace('.', ','),
+        String(f.nrp).replace('.', ','),
+        String(f.emr).replace('.', ','),
+        String(f.total).replace('.', ',')
+    ].join(';'));
+
+    const csv = '\uFEFF' + [cabecera.join(';'), ...lineas].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `AVPCEA_Horas_${anio}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
 }
 
 export async function cargarRolesAdmin() {
