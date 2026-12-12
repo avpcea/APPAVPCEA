@@ -146,7 +146,7 @@ function renderizarListaPublica(contenedorPantalla, screenId, elementos, misSusc
             btn.innerText = "Procesando...";
 
             const ok = libre
-                ? await ejecutarAutoInscripcion(item.id, item._tabla)
+                ? await ejecutarAutoInscripcion(item.id, item._tipo)
                 : await ejecutarBajaDirectaPostgres(item.id, item._tipo);
 
             if (ok) {
@@ -167,16 +167,21 @@ function renderizarListaPublica(contenedorPantalla, screenId, elementos, misSusc
 // =========================================================================
 // ARCHIVO: js/navigation.js (BLOQUE 4: INSCRIPCIONES Y NAVEGACIÓN)
 // =========================================================================
-async function ejecutarAutoInscripcion(elementoId, tablaDestino) {
+async function ejecutarAutoInscripcion(elementoId, codigoCortoTipo) {
     const apiKeySegura = supabase.supabaseKey || "";
     try {
         const res = await fetch(`${supabase.functionsUrl}/admin-create-suscripcion-ts`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKeySegura}` },
-            body: JSON.stringify({ usuario_id: window.usuario_id, evento_id: String(elementoId), tipo: tablaDestino })
+            body: JSON.stringify({ usuario_id: window.usuario_id, evento_id: String(elementoId), tipo: codigoCortoTipo })
         });
-        return res.ok;
+        if (!res.ok) {
+            const errJson = await res.json().catch(() => ({}));
+            throw new Error(errJson.error || `HTTP ${res.status}`);
+        }
+        return true;
     } catch (err) {
+        alert(`No se pudo completar la inscripción: ${err.message}`);
         return false;
     }
 }
