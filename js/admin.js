@@ -30,11 +30,23 @@ export function initAdminFormListeners() {
             const btn = formConfig.querySelector('button[type="submit"]');
             btn.disabled = true;
             btn.innerText = 'Guardando...';
+
+            const nuevoToken = document.getElementById('cfg-token-global').value.trim();
+            const nuevaVersion = document.getElementById('cfg-version-minima').value.trim();
+
             try {
-                await Promise.all([
-                    supabase.from('configuraciones').update({ valor: document.getElementById('cfg-token-global').value.trim() }).eq('clave', 'token_global_acceso'),
-                    supabase.from('configuraciones').update({ valor: document.getElementById('cfg-version-minima').value.trim() }).eq('clave', 'version_minima')
+                const [resToken, resVersion] = await Promise.all([
+                    supabase.from('configuraciones').update({ valor: nuevoToken }).eq('clave', 'token_global_acceso').select(),
+                    supabase.from('configuraciones').update({ valor: nuevaVersion }).eq('clave', 'version_minima').select()
                 ]);
+
+                if (resToken.error) throw resToken.error;
+                if (resVersion.error) throw resVersion.error;
+                if (!resToken.data?.length || !resVersion.data?.length) {
+                    throw new Error('Permiso denegado (RLS) o clave inexistente en tabla configuraciones.');
+                }
+
+                sessionStorage.setItem("token_global_aprobado", nuevoToken.toUpperCase());
                 alert('Parámetros globales actualizados con éxito.');
             } catch (err) {
                 alert(`Error al guardar en Supabase: ${err.message}`);
