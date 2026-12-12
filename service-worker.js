@@ -1,7 +1,7 @@
 // ===============================================================
 // SERVICE WORKER AVPCEA — V7 (PWA + PUSH EMERGENCIAS)
 // ===============================================================
-const CACHE_NAME = "AVPCEA-V7";
+const CACHE_NAME = "AVPCEA-V8";
 
 const STATIC_ASSETS = [
   "./styles.css",
@@ -55,10 +55,10 @@ self.addEventListener("push", event => {
       body: payload.body,
       icon: "./icons/icon-192.png",
       badge: "./icons/icon-192.png",
-      vibrate: Array.of(500, 200, 500, 200, 800),
+      vibrate:,
       tag: "avpcea-emergencia-activa",
-      renotify: true,
-      requireInteraction: true,
+      renotify: false,
+      requireInteraction: false,
       data: { url: payload.url }
     })
   );
