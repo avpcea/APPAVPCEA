@@ -8,36 +8,27 @@ import { initNavigation, showScreen } from './navigation.js';
 const APP_VERSION_ACTUAL = "2.1.0"; 
 
 document.addEventListener("DOMContentLoaded", async () => {
-    // 1. CONTROL DE VERSIÓN AUTOMATIZADO (Preserva el DOM si es correcta)
+    // 1. CONTROL DE VERSIÓN AUTOMATIZADO
     const versionValida = await verificarVersionApp();
     if (!versionValida) return; 
 
-    // 2. COMPROBACIÓN DEL FILTRO 1: Token Global de Acceso (Persiste por pestaña)
-    const tokenValidado = sessionStorage.getItem("token_global_aprobado");
-    if (!tokenValidado) {
-        await solicitarTokenGlobalDinamico();
-        return;
-    }
+    // 2. COMPROBACIÓN DEL FILTRO 1: Validación dinámica contra Supabase
+    const tokenOk = await verificarTokenGlobalActivo();
+    if (!tokenOk) return;
 
     // 3. COMPROBACIÓN DEL FILTRO 2: Identificación de Voluntario Dinámica
     const usuarioIdGuardado = localStorage.getItem("usuario_id");
     
     if (usuarioIdGuardado) {
         window.usuario_id = usuarioIdGuardado;
-        
-        // Inicializamos los botones e interfaces nativas que ya existen en el HTML
         await initNavigation();
         iniciarMonitorEmergencias();
-        // Forzamos el aterrizaje reactivo en tu pantalla de perfil pactada
         showScreen('emergencias'); 
     } else {
         solicitarIdentificacionVoluntario();
     }
 });
 
-/**
- * Consulta los parámetros del sistema para alertar sobre nuevas versiones
- */
 async function verificarVersionApp() {
     try {
         const { data, error } = await supabase
@@ -65,12 +56,8 @@ async function verificarVersionApp() {
     }
 }
 
-/**
- * Superpone el Filtro 1 en una capa absoluta sin destruir la estructura nativa del index.html
- */
-async function solicitarTokenGlobalDinamico() {
+async function verificarTokenGlobalActivo() {
     let tokenRemoto = "";
-    
     try {
         const { data, error } = await supabase
             .from('configuraciones')
@@ -79,14 +66,24 @@ async function solicitarTokenGlobalDinamico() {
             .single();
             
         if (error) throw error;
-        tokenRemoto = data?.valor;
+        tokenRemoto = String(data?.valor || '').trim().toUpperCase();
     } catch (err) {
         console.error("Error crítico de enlace:", err);
         alert("Fallo de enlace de seguridad con Supabase.");
-        return;
+        return false;
     }
 
-    // Creamos un contenedor flotante absoluto (modal de bloqueo)
+    const tokenGuardado = String(sessionStorage.getItem("token_global_aprobado") || '').trim().toUpperCase();
+    if (tokenRemoto && tokenGuardado === tokenRemoto) {
+        return true;
+    }
+
+    sessionStorage.removeItem("token_global_aprobado");
+    mostrarModalTokenGlobal(tokenRemoto);
+    return false;
+}
+
+function mostrarModalTokenGlobal(tokenRemoto) {
     const bloqueoElemento = document.createElement('div');
     bloqueoElemento.id = "bloqueo-pantalla-token";
     bloqueoElemento.style.cssText = "position:fixed; top:0; left:0; width:100vw; height:100vh; background:#fff; z-index:99999; padding-top:15vh; font-family:sans-serif; text-align:center; box-sizing:border-box;";
@@ -102,12 +99,9 @@ async function solicitarTokenGlobalDinamico() {
     document.body.appendChild(bloqueoElemento);
 
     document.getElementById('btn-validar-token').addEventListener('click', () => {
-        // Normalizamos quitando espacios accidentales y pasando ambos a mayúsculas
         const input = document.getElementById('input-token-global').value.trim().toUpperCase();
-        const remotoNormalizado = String(tokenRemoto || '').trim().toUpperCase();
-        
-        if (input === remotoNormalizado && input !== '') {
-            sessionStorage.setItem("token_global_aprobado", "true");
+        if (input === tokenRemoto && input !== '') {
+            sessionStorage.setItem("token_global_aprobado", tokenRemoto);
             bloqueoElemento.remove();
             location.reload(); 
         } else {
