@@ -35,21 +35,22 @@ export function initAdminFormListeners() {
             const nuevaVersion = document.getElementById('cfg-version-minima').value.trim();
 
             try {
-                const [resToken, resVersion] = await Promise.all([
-                    supabase.from('configuraciones').update({ valor: nuevoToken }).eq('clave', 'token_global_acceso').select(),
-                    supabase.from('configuraciones').update({ valor: nuevaVersion }).eq('clave', 'version_minima').select()
-                ]);
-
-                if (resToken.error) throw resToken.error;
-                if (resVersion.error) throw resVersion.error;
-                if (!resToken.data?.length || !resVersion.data?.length) {
-                    throw new Error('Permiso denegado (RLS) o clave inexistente en tabla configuraciones.');
-                }
+                const res = await fetch(`${supabase.functionsUrl}/admin-update-config-ts`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        admin_id: adminId,
+                        token_global_acceso: nuevoToken,
+                        version_minima: nuevaVersion
+                    })
+                });
+                const rJson = await res.json();
+                if (!res.ok) throw new Error(rJson.error || 'Error al actualizar configuración.');
 
                 sessionStorage.setItem("token_global_aprobado", nuevoToken.toUpperCase());
                 alert('Parámetros globales actualizados con éxito.');
             } catch (err) {
-                alert(`Error al guardar en Supabase: ${err.message}`);
+                alert(`Error al guardar: ${err.message}`);
             } finally {
                 btn.disabled = false;
                 btn.innerText = 'Guardar Parámetros';
