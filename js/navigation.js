@@ -4,10 +4,11 @@
 import { db as supabase } from './supabase-config.js';
 import { initProfileScreen } from './profile.js';
 
-let ac = null, os = null;
+let ac = null, os = null, pitidoBloqueadoManual = false;
 
-export function activarPitidoEmergencia() {
-    if (os) return;
+export function activarPitidoEmergencia(forzar = false) {
+    if (forzar) pitidoBloqueadoManual = false;
+    if (os || pitidoBloqueadoManual) return;
     try {
         ac = new (window.AudioContext || window.webkitAudioContext)();
         os = ac.createOscillator();
@@ -22,6 +23,7 @@ export function activarPitidoEmergencia() {
 }
 
 export function detenerPitidoEmergencia() {
+    pitidoBloqueadoManual = true;
     if (os) {
         try {
             os.stop();
