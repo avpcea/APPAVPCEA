@@ -42,7 +42,7 @@ async function comprobarEmergenciasActivas() {
 }
 
 function dispararAlarmaVisualYSonora(emg) {
-    activarPitidoEmergencia();
+    activarPitidoEmergencia(true);
     try { if (navigator.vibrate) navigator.vibrate([500, 200, 500]); } catch (e) {}
 
     if (document.getElementById('modal-alerta-emergencia')) return;
@@ -61,9 +61,6 @@ function dispararAlarmaVisualYSonora(emg) {
         </div>
     `;
     document.body.appendChild(modal);
-
-    // Si Chrome bloqueó el audio automático, arranca al primer toque en el modal
-    modal.addEventListener('touchstart', () => activarPitidoEmergencia(), { once: true });
 
     const cerrarYCallar = () => {
         emergenciasSilenciadas.add(emg.id);
