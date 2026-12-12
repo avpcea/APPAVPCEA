@@ -12,12 +12,15 @@ export function activarPitidoEmergencia(forzar = false) {
     if (forzar) window.__avpceaPitidoSilenciado = false;
     if (window.__avpceaPitidoSilenciado || window.__avpceaOsciladores.length > 0) return;
     try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!window.__avpceaAudioCtx || window.__avpceaAudioCtx.state === 'closed') {
-            window.__avpceaAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            window.__avpceaAudioCtx = new Ctx();
         }
         if (window.__avpceaAudioCtx.state === 'suspended') {
-            window.__avpceaAudioCtx.resume();
+            window.__avpceaAudioCtx.resume().catch(() => {});
         }
+        if (window.__avpceaAudioCtx.state !== 'running') return;
+
         const osc = window.__avpceaAudioCtx.createOscillator();
         const g = window.__avpceaAudioCtx.createGain();
         osc.type = 'sine';
@@ -26,21 +29,26 @@ export function activarPitidoEmergencia(forzar = false) {
         osc.connect(g);
         g.connect(window.__avpceaAudioCtx.destination);
         osc.start();
-        window.__avpceaOsciladores.push(osc);
+        window.__avpceaOsciladores.push({ osc, g });
     } catch (e) {}
 }
 
 export function detenerPitidoEmergencia() {
     window.__avpceaPitidoSilenciado = true;
     while (window.__avpceaOsciladores.length > 0) {
-        const osc = window.__avpceaOsciladores.pop();
+        const { osc, g } = window.__avpceaOsciladores.pop();
         try {
-            osc.stop();
+            g.gain.setValueAtTime(0, 0);
+            osc.stop(0);
             osc.disconnect();
+            g.disconnect();
         } catch (e) {}
     }
     if (window.__avpceaAudioCtx && window.__avpceaAudioCtx.state !== 'closed') {
-        try { window.__avpceaAudioCtx.close(); } catch (e) {}
+        try {
+            window.__avpceaAudioCtx.suspend().catch(() => {});
+            window.__avpceaAudioCtx.close().catch(() => {});
+        } catch (e) {}
     }
     window.__avpceaAudioCtx = null;
 }
