@@ -4,7 +4,13 @@
 import { db as supabase } from './supabase-config.js';
 import { activarPitidoEmergencia, detenerPitidoEmergencia, showScreen } from './navigation.js';
 
-let emergenciasSilenciadas = new Set();
+const KEY_SILENCIADAS = 'avpcea_emg_silenciadas';
+const getSilenciadas = () => new Set(JSON.parse(sessionStorage.getItem(KEY_SILENCIADAS) || '[]'));
+const addSilenciada = (id) => {
+    const s = getSilenciadas();
+    s.add(String(id));
+    sessionStorage.setItem(KEY_SILENCIADAS, JSON.stringify([...s]));
+};
 
 export function iniciarMonitorEmergencias() {
     comprobarEmergenciasActivas();
@@ -37,7 +43,10 @@ async function comprobarEmergenciasActivas() {
     }
 
     const emg = data[0];
-    if (emergenciasSilenciadas.has(String(emg.id))) return;
+    if (getSilenciadas().has(String(emg.id))) {
+        detenerPitidoEmergencia();
+        return;
+    }
     dispararAlarmaVisualYSonora(emg);
 
 }
@@ -64,18 +73,22 @@ function dispararAlarmaVisualYSonora(emg) {
     document.body.appendChild(modal);
 
     const cerrarYCallar = () => {
-        emergenciasSilenciadas.add(String(emg.id));
+        addSilenciada(emg.id);
         detenerPitidoEmergencia();
         try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
         modal.remove();
     };
 
-
-    document.getElementById('btn-silenciar-emergencia').addEventListener('click', cerrarYCallar);
-    document.getElementById('btn-ir-emergencia').addEventListener('click', () => {
+    const btnSilenciar = document.getElementById('btn-silenciar-emergencia');
+    const btnIr = document.getElementById('btn-ir-emergencia');
+    btnSilenciar.addEventListener('pointerdown', detenerPitidoEmergencia);
+    btnIr.addEventListener('pointerdown', detenerPitidoEmergencia);
+    btnSilenciar.addEventListener('click', cerrarYCallar);
+    btnIr.addEventListener('click', () => {
         cerrarYCallar();
         showScreen('emergencias');
     });
+
 }
 
 const VAPID_PUBLIC_KEY = "BCKzQUV8iXt7KoK9DhLYjSQxysQxSjB7r_R-he5IkiVeDcXQ1wjMOpHbhWLFUPAVr0DRbOiGtU_Fy-ND6B6O24c";
