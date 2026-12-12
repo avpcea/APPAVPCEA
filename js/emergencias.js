@@ -37,8 +37,9 @@ async function comprobarEmergenciasActivas() {
     }
 
     const emg = data[0];
-    if (emergenciasSilenciadas.has(emg.id)) return;
+    if (emergenciasSilenciadas.has(String(emg.id))) return;
     dispararAlarmaVisualYSonora(emg);
+
 }
 
 function dispararAlarmaVisualYSonora(emg) {
