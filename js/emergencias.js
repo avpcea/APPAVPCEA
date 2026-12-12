@@ -64,11 +64,12 @@ function dispararAlarmaVisualYSonora(emg) {
     document.body.appendChild(modal);
 
     const cerrarYCallar = () => {
-        emergenciasSilenciadas.add(emg.id);
+        emergenciasSilenciadas.add(String(emg.id));
         detenerPitidoEmergencia();
         try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
         modal.remove();
     };
+
 
     document.getElementById('btn-silenciar-emergencia').addEventListener('click', cerrarYCallar);
     document.getElementById('btn-ir-emergencia').addEventListener('click', () => {
