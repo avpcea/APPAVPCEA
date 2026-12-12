@@ -51,6 +51,18 @@ export function detenerPitidoEmergencia() {
         } catch (e) {}
     }
     window.__avpceaAudioCtx = null;
+
+    // Detener cualquier etiqueta <audio> si existiera en index.html
+    document.querySelectorAll('audio').forEach(a => {
+        try { a.pause(); a.currentTime = 0; } catch (e) {}
+    });
+
+    // Cerrar notificaciones Push activas en la barra del móvil
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.ready.then(reg => {
+            reg.getNotifications().then(list => list.forEach(n => n.close()));
+        }).catch(() => {});
+    }
 }
 
 export function showScreen(screenId) {
