@@ -4,35 +4,45 @@
 import { db as supabase } from './supabase-config.js';
 import { initProfileScreen } from './profile.js';
 
-let ac = null, os = null, pitidoBloqueadoManual = false;
+window.__avpceaAudioCtx = window.__avpceaAudioCtx || null;
+window.__avpceaOsciladores = window.__avpceaOsciladores || [];
+window.__avpceaPitidoSilenciado = false;
 
 export function activarPitidoEmergencia(forzar = false) {
-    if (forzar) pitidoBloqueadoManual = false;
-    if (os || pitidoBloqueadoManual) return;
+    if (forzar) window.__avpceaPitidoSilenciado = false;
+    if (window.__avpceaPitidoSilenciado || window.__avpceaOsciladores.length > 0) return;
     try {
-        ac = new (window.AudioContext || window.webkitAudioContext)();
-        os = ac.createOscillator();
-        const g = ac.createGain();
-        os.type = 'sine';
-        os.frequency.setValueAtTime(880, ac.currentTime);
-        g.gain.setValueAtTime(0.4, ac.currentTime);
-        os.connect(g);
-        g.connect(ac.destination);
-        os.start();
+        if (!window.__avpceaAudioCtx || window.__avpceaAudioCtx.state === 'closed') {
+            window.__avpceaAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (window.__avpceaAudioCtx.state === 'suspended') {
+            window.__avpceaAudioCtx.resume();
+        }
+        const osc = window.__avpceaAudioCtx.createOscillator();
+        const g = window.__avpceaAudioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, window.__avpceaAudioCtx.currentTime);
+        g.gain.setValueAtTime(0.4, window.__avpceaAudioCtx.currentTime);
+        osc.connect(g);
+        g.connect(window.__avpceaAudioCtx.destination);
+        osc.start();
+        window.__avpceaOsciladores.push(osc);
     } catch (e) {}
 }
 
 export function detenerPitidoEmergencia() {
-    pitidoBloqueadoManual = true;
-    if (os) {
+    window.__avpceaPitidoSilenciado = true;
+    while (window.__avpceaOsciladores.length > 0) {
+        const osc = window.__avpceaOsciladores.pop();
         try {
-            os.stop();
-            os.disconnect();
-            if (ac && ac.state !== 'closed') ac.close();
+            osc.stop();
+            osc.disconnect();
         } catch (e) {}
-        os = null;
-        ac = null;
     }
+    if (window.__avpceaAudioCtx && window.__avpceaAudioCtx.state !== 'closed') {
+        try { window.__avpceaAudioCtx.close(); } catch (e) {}
+    }
+    window.__avpceaAudioCtx = null;
 }
 
 export function showScreen(screenId) {
