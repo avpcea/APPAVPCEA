@@ -73,12 +73,12 @@ async function verificarTokenGlobalActivo() {
         return false;
     }
 
-    const tokenGuardado = String(sessionStorage.getItem("token_global_aprobado") || '').trim().toUpperCase();
+    const tokenGuardado = String(localStorage.getItem("token_global_aprobado") || '').trim().toUpperCase();
     if (tokenRemoto && tokenGuardado === tokenRemoto) {
         return true;
     }
 
-    sessionStorage.removeItem("token_global_aprobado");
+    localStorage.removeItem("token_global_aprobado");
     mostrarModalTokenGlobal(tokenRemoto);
     return false;
 }
@@ -101,7 +101,7 @@ function mostrarModalTokenGlobal(tokenRemoto) {
     document.getElementById('btn-validar-token').addEventListener('click', () => {
         const input = document.getElementById('input-token-global').value.trim().toUpperCase();
         if (input === tokenRemoto && input !== '') {
-            sessionStorage.setItem("token_global_aprobado", tokenRemoto);
+            localStorage.setItem("token_global_aprobado", tokenRemoto);
             bloqueoElemento.remove();
             location.reload(); 
         } else {
