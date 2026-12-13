@@ -5,11 +5,11 @@ import { db as supabase } from './supabase-config.js';
 import { activarPitidoEmergencia, detenerPitidoEmergencia, showScreen } from './navigation.js';
 
 const KEY_SILENCIADAS = 'avpcea_emg_silenciadas';
-const getSilenciadas = () => new Set(JSON.parse(sessionStorage.getItem(KEY_SILENCIADAS) || '[]'));
+const getSilenciadas = () => new Set(JSON.parse(localStorage.getItem(KEY_SILENCIADAS) || '[]'));
 const addSilenciada = (id) => {
     const s = getSilenciadas();
     s.add(String(id));
-    sessionStorage.setItem(KEY_SILENCIADAS, JSON.stringify([...s]));
+    localStorage.setItem(KEY_SILENCIADAS, JSON.stringify([...s]));
 };
 
 export function iniciarMonitorEmergencias() {
