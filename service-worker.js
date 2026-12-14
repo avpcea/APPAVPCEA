@@ -56,8 +56,8 @@ self.addEventListener("push", event => {
       icon: "./icons/icon-192.png",
       badge: "./icons/icon-192.png",
       vibrate:,
-      tag: "avpcea-emergencia-activa",
-      renotify: false,
+      tag: payload.tag || "avpcea-emg-" + Date.now(),
+      renotify: true,
       requireInteraction: false,
       data: { url: payload.url }
     })
