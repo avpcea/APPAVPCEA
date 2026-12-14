@@ -109,12 +109,15 @@ export async function registrarPushMovil(usuarioId) {
 
         const claveLimpia = VAPID_PUBLIC_KEY.trim();
         let sub = await reg.pushManager.getSubscription();
-        if (!sub) {
-            sub = await reg.pushManager.subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: urlBase64ToUint8Array(claveLimpia)
-            });
+        
+        // Si ya existía una suscripción previa (posiblemente caducada tras reinstalar), la renovamos
+        if (sub) {
+            try { await sub.unsubscribe(); } catch (e) {}
         }
+        sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(claveLimpia)
+        });
 
         const subJson = sub.toJSON();
         const { error: dbError } = await supabase.from('push_subscriptions').upsert({
