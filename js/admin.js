@@ -23,6 +23,41 @@ export async function cargarConfiguracionesGlobalesForm() {
 export function initAdminFormListeners() {
     const adminId = window.usuario_id || new URLSearchParams(window.location.search).get('admin_id');
 
+    const formConfig = document.getElementById('form-configuraciones-globales');
+    if (formConfig) {
+        formConfig.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = formConfig.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.innerText = 'Guardando...';
+
+            const nuevoToken = document.getElementById('cfg-token-global').value.trim();
+            const nuevaVersion = document.getElementById('cfg-version-minima').value.trim();
+
+            try {
+                const res = await fetch(`${supabase.functionsUrl}/admin-update-config-ts`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        admin_id: adminId,
+                        token_global_acceso: nuevoToken,
+                        version_minima: nuevaVersion
+                    })
+                });
+                const rJson = await res.json();
+                if (!res.ok) throw new Error(rJson.error || 'Error al actualizar configuración.');
+
+                localStorage.setItem("token_global_aprobado", nuevoToken.toUpperCase());
+                alert('Parámetros globales actualizados con éxito.');
+            } catch (err) {
+                alert(`Error al guardar: ${err.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Guardar';
+            }
+        });
+    }
+
     const formUsuario = document.getElementById('form-nuevo-usuario');
     if (formUsuario) {
         formUsuario.addEventListener('submit', async (e) => {
@@ -59,38 +94,6 @@ export function initAdminFormListeners() {
         });
     }
 
-    const formUsuario = document.getElementById('form-nuevo-usuario');
-    if (formUsuario) {
-        formUsuario.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = formUsuario.querySelector('button[type="submit"]');
-            btn.disabled = true;
-            btn.innerText = 'Registrando...';
-
-            const nombre = document.getElementById('usuario-nombre').value.trim();
-            const codigo = document.getElementById('usuario-codigo').value.trim().toUpperCase();
-            const telefono = document.getElementById('usuario-telefono').value.trim();
-
-            try {
-                const response = await fetch(`${supabase.functionsUrl}/admin-create-user-ts`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ admin_id: adminId, nombre, codigo_voluntario: codigo, telefono })
-                });
-                const resultado = await response.json();
-                if (!response.ok) throw new Error(resultado.error || 'Error en el microservicio.');
-                formUsuario.reset();
-                alert('Voluntario registrado con éxito.');
-                cargarUsuariosAdmin();
-            } catch (err) {
-                alert(`No se pudo registrar: ${err.message}`);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = 'Registrar';
-            }
-        });
-    }
-
     const formEmergencias = document.getElementById('form-emergencias');
     if (formEmergencias) {
         formEmergencias.addEventListener('submit', async (e) => {
@@ -99,12 +102,8 @@ export function initAdminFormListeners() {
             const titulo = fd.get('titulo');
             const nivel = fd.get('nivel');
 
-            await crearElementoEdge({
-                tipo: 'emergencias',
-                values: { titulo, nivel }
-            }, formEmergencias);
+            await crearElementoEdge({ tipo: 'emergencias', values: { titulo, nivel } }, formEmergencias);
 
-            // Disparamos notificación Push a todos los móviles registrados
             fetch(`${supabase.functionsUrl}/send-push-emergencia-ts`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
