@@ -1,5 +1,5 @@
 // ===============================================================
-// SERVICE WORKER AVPCEA — V7 (PWA + PUSH EMERGENCIAS)
+// SERVICE WORKER AVPCEA — V8 (PWA + PUSH EMERGENCIAS)
 // ===============================================================
 const CACHE_NAME = "AVPCEA-V8";
 
