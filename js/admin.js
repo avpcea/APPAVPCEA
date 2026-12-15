@@ -23,37 +23,38 @@ export async function cargarConfiguracionesGlobalesForm() {
 export function initAdminFormListeners() {
     const adminId = window.usuario_id || new URLSearchParams(window.location.search).get('admin_id');
 
-    const formConfig = document.getElementById('form-configuraciones-globales');
-    if (formConfig) {
-        formConfig.addEventListener('submit', async (e) => {
+    const formUsuario = document.getElementById('form-nuevo-usuario');
+    if (formUsuario) {
+        formUsuario.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const btn = formConfig.querySelector('button[type="submit"]');
+            const btn = formUsuario.querySelector('button[type="submit"]');
             btn.disabled = true;
-            btn.innerText = 'Guardando...';
+            btn.innerText = 'Registrando...';
 
-            const nuevoToken = document.getElementById('cfg-token-global').value.trim();
-            const nuevaVersion = document.getElementById('cfg-version-minima').value.trim();
+            const nombre = document.getElementById('usuario-nombre').value.trim();
+            const codigo = document.getElementById('usuario-codigo').value.trim().toUpperCase();
+            const telefono = document.getElementById('usuario-telefono').value.trim();
+            const diaVal = document.getElementById('usuario-cumple-dia')?.value;
+            const mesVal = document.getElementById('usuario-cumple-mes')?.value;
+            const cumple_dia = diaVal ? parseInt(diaVal, 10) : null;
+            const cumple_mes = mesVal ? parseInt(mesVal, 10) : null;
 
             try {
-                const res = await fetch(`${supabase.functionsUrl}/admin-update-config-ts`, {
+                const response = await fetch(`${supabase.functionsUrl}/admin-create-user-ts`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        admin_id: adminId,
-                        token_global_acceso: nuevoToken,
-                        version_minima: nuevaVersion
-                    })
+                    body: JSON.stringify({ admin_id: adminId, nombre, codigo_voluntario: codigo, telefono, cumple_dia, cumple_mes })
                 });
-                const rJson = await res.json();
-                if (!res.ok) throw new Error(rJson.error || 'Error al actualizar configuración.');
-
-                sessionStorage.setItem("token_global_aprobado", nuevoToken.toUpperCase());
-                alert('Parámetros globales actualizados con éxito.');
+                const resultado = await response.json();
+                if (!response.ok) throw new Error(resultado.error || 'Error en el microservicio.');
+                formUsuario.reset();
+                alert('Voluntario registrado con éxito.');
+                cargarUsuariosAdmin();
             } catch (err) {
-                alert(`Error al guardar: ${err.message}`);
+                alert(`No se pudo registrar: ${err.message}`);
             } finally {
                 btn.disabled = false;
-                btn.innerText = 'Guardar Parámetros';
+                btn.innerText = 'Registrar';
             }
         });
     }
@@ -174,23 +175,28 @@ export async function cargarUsuariosAdmin() {
             return;
         }
 
+        const meses = ['', 'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
         const filas = usuarios.map(user => {
             const esMismoUsuario = String(user.id) === uIdActivo;
             const codigoVisible = esMismoUsuario
                 ? `<span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-family:monospace;">${escapeHTML(user.codigo_voluntario || '-')}</span>`
                 : `<span style="color:#9ca3af; letter-spacing:2px;">••••••</span>`;
+            const cumpleTxt = (user.cumple_dia && user.cumple_mes)
+                ? `🎂 ${user.cumple_dia} ${meses[Number(user.cumple_mes)] || user.cumple_mes}`
+                : '-';
 
             return `<tr style="border-bottom:1px solid #e5e7eb;">
                 <td style="padding:10px; font-weight:bold;">${codigoVisible}</td>
                 <td style="padding:10px; color:#1f2937;">${escapeHTML(user.nombre)}</td>
                 <td style="padding:10px; color:#4b5563;">${escapeHTML(user.telefono || '-')}</td>
+                <td style="padding:10px; color:#4b5563; white-space:nowrap;">${cumpleTxt}</td>
             </tr>`;
         }).join('');
 
-        contenedor.innerHTML = `<table style="width:100%; border-collapse:collapse; font-family:sans-serif; text-align:left; font-size:14px;">
+        contenedor.innerHTML = `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-family:sans-serif; text-align:left; font-size:14px;">
             <thead><tr style="background:#f3f4f6; border-bottom:1px solid #e5e7eb;">
-                <th style="padding:10px;">Código</th><th style="padding:10px;">Nombre</th><th style="padding:10px;">Teléfono</th>
-            </tr></thead><tbody>${filas}</tbody></table>`;
+                <th style="padding:10px;">Código</th><th style="padding:10px;">Nombre</th><th style="padding:10px;">Teléfono</th><th style="padding:10px;">Cumpleaños</th>
+            </tr></thead><tbody>${filas}</tbody></table></div>`;
     } catch (err) {
         contenedor.innerHTML = `<p style="padding:15px; color:#dc2626; font-weight:bold;">${err.message}</p>`;
     }
