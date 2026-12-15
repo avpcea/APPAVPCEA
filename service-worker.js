@@ -55,7 +55,7 @@ self.addEventListener("push", event => {
       body: payload.body,
       icon: "./icons/icon-192.png",
       badge: "./icons/icon-192.png",
-      vibrate:,
+      vibrate: Array.of(500, 200, 500, 200, 800),
       tag: payload.tag || "avpcea-emg-" + Date.now(),
       renotify: true,
       requireInteraction: false,
