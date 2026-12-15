@@ -328,8 +328,17 @@ export async function cargarListadoAdmin() {
                 <input type="text" id="usuario-nombre" placeholder="Nombre completo" required style="flex:2; min-width:160px; padding:8px; border:1px solid #ccc; border-radius:4px;">
                 <input type="text" id="usuario-codigo" placeholder="Cód. (Ej: V-104)" required style="flex:1; min-width:90px; padding:8px; border:1px solid #ccc; border-radius:4px; text-transform:uppercase;">
                 <input type="text" id="usuario-telefono" placeholder="Teléfono" style="flex:1; min-width:110px; padding:8px; border:1px solid #ccc; border-radius:4px;">
+                <input type="number" id="usuario-cumple-dia" placeholder="Día" min="1" max="31" style="width:65px; padding:8px; border:1px solid #ccc; border-radius:4px;" title="Día de cumpleaños">
+                <select id="usuario-cumple-mes" style="padding:8px; border:1px solid #ccc; border-radius:4px; height:35px; background:#fff;" title="Mes de cumpleaños">
+                    <option value="">Mes...</option>
+                    <option value="1">Enero</option><option value="2">Febrero</option><option value="3">Marzo</option>
+                    <option value="4">Abril</option><option value="5">Mayo</option><option value="6">Junio</option>
+                    <option value="7">Julio</option><option value="8">Agosto</option><option value="9">Septiembre</option>
+                    <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+                </select>
                 <button type="submit" style="padding:9px 15px; background:#059669; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">Registrar</button>
             </form>
+
             <div id="contenedor-usuarios-admin" style="background:#f9f9f9; padding:12px; border-radius:6px; border:1px solid #e5e7eb;"></div>
         </div>
         <div id="tab-horas" class="admin-tab-content" style="display:none; background:#fff; padding:20px; border-radius:8px; border:1px solid #e5e7eb; border-top:4px solid #7c3aed;">
