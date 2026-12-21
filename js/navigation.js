@@ -314,8 +314,10 @@ export async function cargarListadoAdmin() {
         <div id="tab-servicios" class="admin-tab-content" style="display:none; background:#fff; padding:20px; border-radius:8px; border:1px solid #e5e7eb; border-top:4px solid #0284c7;">
             <h3 style="margin-top:0; color:#1f2937; margin-bottom:15px;">📋 Gestión de Servicios (OPR / NRP)</h3>
             <form id="form-servicios-unificado" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:20px;">
-                <select name="tipo_servicio" required onchange="this.closest('.admin-tab-content').style.borderTopColor = this.value === 'OPR' ? '#0284c7' : '#b45309'" style="padding:8px; border:1px solid #ccc; border-radius:4px; font-weight:bold;">
-                    <option value="OPR">🔧 Operativo (OPR)</option><option value="NRP">🛡️ Preventivo (NRP)</option>
+                <select name="tipo_servicio" required onchange="const c={'OPR':'#0284c7','NRP':'#b45309','FRM':'#4f46e5'}; this.closest('.admin-tab-content').style.borderTopColor = c[this.value] || '#1f2937'" style="padding:8px; border:1px solid #ccc; border-radius:4px; font-weight:bold;">
+                    <option value="OPR">🔧 Operativo (OPR)</option>
+                    <option value="NRP">🛡️ Preventivo (NRP)</option>
+                    <option value="FRM">🎓 Formación (FRM)</option>
                 </select>
                 <input type="text" name="titulo" placeholder="Título del servicio" required style="padding:8px; border:1px solid #ccc; border-radius:4px;">
                 <input type="text" name="lugar" placeholder="Ubicación / Lugar" style="padding:8px; border:1px solid #ccc; border-radius:4px;">
@@ -345,7 +347,15 @@ export async function cargarListadoAdmin() {
             <div id="contenedor-usuarios-admin" style="background:#f9f9f9; padding:12px; border-radius:6px; border:1px solid #e5e7eb;"></div>
         </div>
         <div id="tab-horas" class="admin-tab-content" style="display:none; background:#fff; padding:20px; border-radius:8px; border:1px solid #e5e7eb; border-top:4px solid #7c3aed;">
-            <h3 style="margin-top:0; color:#7c3aed; margin-bottom:15px;">⏱️ Resumen de Horas por Voluntario</h3>
+            <h3 style="margin-top:0; color:#7c3aed; margin-bottom:12px;">⏱️ Gestión y Resumen de Horas</h3>
+            <form id="form-horas-admin" style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; background:#f5f3ff; padding:12px; border-radius:6px; border:1px solid #ddd6fe; margin-bottom:16px;">
+                <select id="adm-horas-usuario" required style="flex:2; min-width:160px; padding:8px; border:1px solid #ccc; border-radius:4px; background:#fff;">
+                    <option value="">Cargando voluntarios...</option>
+                </select>
+                <input type="number" id="adm-horas-cantidad" step="0.25" min="0.25" placeholder="Horas (ej: 2.5)" required style="flex:1; min-width:100px; padding:8px; border:1px solid #ccc; border-radius:4px;">
+                <input type="text" id="adm-horas-concepto" placeholder="Concepto (ej: Gestión inventario)" style="flex:2; min-width:150px; padding:8px; border:1px solid #ccc; border-radius:4px;">
+                <button type="submit" style="padding:9px 14px; background:#7c3aed; color:#fff; border:none; border-radius:4px; font-weight:bold; cursor:pointer;">+ Horas Admin</button>
+            </form>
             <div id="contenedor-horas-admin" style="background:#f9f9f9; padding:12px; border-radius:6px; border:1px solid #e5e7eb;"></div>
         </div>
         ${esSuperAdmin ? `
