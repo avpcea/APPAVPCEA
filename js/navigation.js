@@ -107,16 +107,19 @@ async function cargarCatalogoPublicoVoluntarios(screenId) {
 
         let elementos = [];
         if (screenId === 'servicios') {
-            const [resOpr, resNrp] = await Promise.all([
+            const [resOpr, resNrp, resFrm] = await Promise.all([
                 supabase.from('operativos').select('*').is('fecha_fin', null).order('id', { ascending: false }),
-                supabase.from('preventivos').select('*').is('fecha_fin', null).order('id', { ascending: false })
+                supabase.from('preventivos').select('*').is('fecha_fin', null).order('id', { ascending: false }),
+                supabase.from('formaciones').select('*').is('fecha_fin', null).order('id', { ascending: false })
             ]);
             if (resOpr.error) throw new Error(`Error operativos: ${resOpr.error.message}`);
             if (resNrp.error) throw new Error(`Error preventivos: ${resNrp.error.message}`);
+            if (resFrm.error) throw new Error(`Error formaciones: ${resFrm.error.message}`);
 
             const oprs = (resOpr.data || []).map(i => ({ ...i, _tipo: 'OPR', _tabla: 'operativos', _color: '#0284c7', _badge: '🔧 OPERATIVO' }));
             const nrps = (resNrp.data || []).map(i => ({ ...i, _tipo: 'NRP', _tabla: 'preventivos', _color: '#b45309', _badge: '🛡️ PREVENTIVO' }));
-            elementos = [...oprs, ...nrps].sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
+            const frms = (resFrm.data || []).map(i => ({ ...i, _tipo: 'FRM', _tabla: 'formaciones', _color: '#4f46e5', _badge: '🎓 FORMACIÓN' }));
+            elementos = [...oprs, ...nrps, ...frms].sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
         } else {
             const resEmr = await supabase.from('emergencias').select('*').is('fecha_fin', null).order('id', { ascending: false });
             if (resEmr.error) throw new Error(`Error emergencias: ${resEmr.error.message}`);
