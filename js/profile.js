@@ -5,10 +5,9 @@ import { db as supabase } from './supabase-config.js';
 import { cerrarSesionVoluntario } from './app.js';
 import { registrarPushMovil } from './emergencias.js';
 
-
 const TIPO_MAP_TEXTO = {
-    'operativos': 'Operativo', 'preventivos': 'Preventivo', 'emergencias': 'Emergencia',
-    'OPR': 'Operativo', 'NRP': 'Preventivo', 'EMR': 'Emergencia'
+    'operativos': 'Operativo', 'preventivos': 'Preventivo', 'formaciones': 'Formación', 'emergencias': 'Emergencia',
+    'OPR': 'Operativo', 'NRP': 'Preventivo', 'FRM': 'Formación', 'EMR': 'Emergencia', 'ADM': 'Administración'
 };
 
 export async function initProfileScreen(usuarioId) {
@@ -20,12 +19,13 @@ export async function initProfileScreen(usuarioId) {
     try {
         const anioActual = new Date().getFullYear();
 
-        const [usuarioRes, suscripcionesRes, horasRes, oprRes, nrpRes, emrRes] = await Promise.all([
+        const [usuarioRes, suscripcionesRes, horasRes, oprRes, nrpRes, frmRes, emrRes] = await Promise.all([
             supabase.from('usuarios').select('nombre, telefono, cumple_dia, cumple_mes, codigo_voluntario').eq('id', usuarioId).single(),
             supabase.from('suscripciones').select('evento_id, tipo').eq('usuario_id', usuarioId),
             supabase.from('horas').select('*').eq('usuario_id', usuarioId),
             supabase.from('operativos').select('*'),
             supabase.from('preventivos').select('*'),
+            supabase.from('formaciones').select('*'),
             supabase.from('emergencias').select('*')
         ]);
 
@@ -36,7 +36,6 @@ export async function initProfileScreen(usuarioId) {
         const listaSuscripciones = suscripcionesRes.data || [];
         const registrosHoras = horasRes.data || [];
 
-        // Sumamos las horas correspondientes al año actual (usando columna "año" o fallback por "fecha")
         const totalHorasAnuales = registrosHoras
             .filter(r => {
                 const anioReg = r['año'] || (r.fecha ? new Date(r.fecha).getFullYear() : null);
@@ -49,6 +48,7 @@ export async function initProfileScreen(usuarioId) {
         const listaEventos = [
             ...(oprRes.data || []).map(item => ({ ...item, tipo: 'OPR' })),
             ...(nrpRes.data || []).map(item => ({ ...item, tipo: 'NRP' })),
+            ...(frmRes.data || []).map(item => ({ ...item, tipo: 'FRM' })),
             ...(emrRes.data || []).map(item => ({ ...item, tipo: 'EMR' }))
         ];
 
@@ -57,7 +57,6 @@ export async function initProfileScreen(usuarioId) {
                 <button id="btn-logout-voluntario" style="position:absolute; top:15px; right:15px; padding:6px 12px; background:#ef4444; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px;">
                     🚪 Salir
                 </button>
-
                 <h3 style="margin:0 0 10px 0; color:#1f2937;">👤 Ficha de Voluntario</h3>
                 <p style="margin:4px 0; color:#4b5563;"><strong>Nombre:</strong> ${escapeHTML(usuario.nombre)}</p>
                 <p style="margin:4px 0; color:#4b5563;"><strong>Teléfono:</strong> ${escapeHTML(usuario.telefono || 'No registrado')}</p>
@@ -68,7 +67,6 @@ export async function initProfileScreen(usuarioId) {
                         ${horasFormateadas} h
                     </span>
                 </p>
-                
                 <div style="margin-top:12px; padding-top:12px; border-top:1px dashed #d1d5db; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
                     <p style="margin:0; color:#4b5563;">
                         <strong>🔑 Mi Token Individual:</strong> 
@@ -82,7 +80,6 @@ export async function initProfileScreen(usuarioId) {
                     <button id="btn-activar-push" style="padding:4px 10px; background:#0284c7; color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:12px; font-weight:bold;">
                         🔔 Activar Alertas Móvil
                     </button>
-
                 </div>
             </div>
             <h3 style="font-family:sans-serif; color:#1f2937; margin-bottom:15px;">📅 Mis Dispositivos y Eventos Suscritos</h3>
@@ -101,6 +98,7 @@ export async function initProfileScreen(usuarioId) {
         profileContainer.innerHTML = `<p style="color:#dc2626; padding:20px; font-family:sans-serif;">Error al cargar tu ficha personal: ${error.message}</p>`;
     }
 }
+
 // =========================================================================
 // ARCHIVO: profile.js (BLOQUE 2: EVENTOS DE BOTONES Y TARJETAS SUSCRITAS)
 // =========================================================================
