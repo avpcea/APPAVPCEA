@@ -117,7 +117,8 @@ export function initAdminFormListeners() {
         formServicios.addEventListener('submit', async (e) => {
             e.preventDefault();
             const fd = new FormData(formServicios);
-            const tablaDestino = fd.get('tipo_servicio') === 'NRP' ? 'preventivos' : 'operativos';
+            const mapaTablas = { OPR: 'operativos', NRP: 'preventivos', FRM: 'formaciones' };
+            const tablaDestino = mapaTablas[fd.get('tipo_servicio')] || 'operativos';
             await crearElementoEdge({
                 tipo: tablaDestino,
                 values: {
@@ -127,6 +128,40 @@ export function initAdminFormListeners() {
                     descripcion: fd.get('descripcion')
                 }
             }, formServicios);
+        });
+    }
+
+    const formHorasAdmin = document.getElementById('form-horas-admin');
+    if (formHorasAdmin) {
+        formHorasAdmin.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = formHorasAdmin.querySelector('button[type="submit"]');
+            const usuario_id = document.getElementById('adm-horas-usuario').value;
+            const horas = parseFloat(document.getElementById('adm-horas-cantidad').value);
+            const concepto = document.getElementById('adm-horas-concepto').value.trim();
+            if (!usuario_id || isNaN(horas) || horas <= 0) return;
+
+            btn.disabled = true;
+            btn.innerText = 'Guardando...';
+            try {
+                const anioActual = new Date().getFullYear();
+                const eventoId = concepto ? `ADM-${concepto.slice(0, 25)}-${Date.now()}` : `ADM-${Date.now()}`;
+                const res = await fetch(`${supabase.functionsUrl}/admin-create-horas-ts`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario_id, evento_id: eventoId, tipo: 'ADM', horas, año: anioActual })
+                });
+                const rJson = await res.json();
+                if (!res.ok) throw new Error(rJson.error || 'Error al registrar horas.');
+                formHorasAdmin.reset();
+                alert(`Se han sumado ${horas}h de administración correctamente.`);
+                await cargarHorasAdmin(anioActual);
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '+ Horas Admin';
+            }
         });
     }
 }
@@ -218,6 +253,12 @@ export async function cargarHorasAdmin(anioSeleccionado = null) {
         if (resUsers.error) throw resUsers.error;
         if (resHoras.error) throw resHoras.error;
 
+        const selVol = document.getElementById('adm-horas-usuario');
+        if (selVol) {
+            selVol.innerHTML = `<option value="">Selecciona voluntario...</option>` +
+                (resUsers.data || []).map(u => `<option value="${u.id}">${escapeHTML(u.nombre)} (${escapeHTML(u.codigo_voluntario || '-')})</option>`).join('');
+        }
+
         const todasHoras = resHoras.data || [];
         const aniosSet = new Set([anioActual, ...todasHoras.map(r => Number(r['año'])).filter(Boolean)]);
         const aniosOrdenados = Array.from(aniosSet).sort((a, b) => b - a);
@@ -231,9 +272,9 @@ export async function cargarHorasAdmin(anioSeleccionado = null) {
             filas: (resUsers.data || []).map(u => {
                 const regs = horasAnio.filter(h => String(h.usuario_id) === String(u.id));
                 const sumarTipo = t => regs.filter(r => String(r.tipo).trim().toUpperCase() === t).reduce((s, r) => s + (parseFloat(r.horas) || 0), 0);
-                const opr = sumarTipo('OPR'), nrp = sumarTipo('NRP'), emr = sumarTipo('EMR');
+                const opr = sumarTipo('OPR'), nrp = sumarTipo('NRP'), frm = sumarTipo('FRM'), emr = sumarTipo('EMR'), adm = sumarTipo('ADM');
                 const total = regs.reduce((s, r) => s + (parseFloat(r.horas) || 0), 0);
-                return { codigo: u.codigo_voluntario || '-', nombre: u.nombre, servicios: regs.length, opr: fmt(opr), nrp: fmt(nrp), emr: fmt(emr), total: fmt(total) };
+                return { codigo: u.codigo_voluntario || '-', nombre: u.nombre, servicios: regs.length, opr: fmt(opr), nrp: fmt(nrp), frm: fmt(frm), emr: fmt(emr), adm: fmt(adm), total: fmt(total) };
             })
         };
 
@@ -243,7 +284,9 @@ export async function cargarHorasAdmin(anioSeleccionado = null) {
             <td style="padding:8px; text-align:center; color:#6b7280;">${f.servicios}</td>
             <td style="padding:8px; text-align:right; color:#0284c7;">${f.opr}h</td>
             <td style="padding:8px; text-align:right; color:#b45309;">${f.nrp}h</td>
+            <td style="padding:8px; text-align:right; color:#4f46e5;">${f.frm}h</td>
             <td style="padding:8px; text-align:right; color:#dc2626;">${f.emr}h</td>
+            <td style="padding:8px; text-align:right; color:#059669;">${f.adm}h</td>
             <td style="padding:8px; text-align:right; font-weight:bold; color:#7c3aed;">${f.total}h</td>
         </tr>`).join('');
 
@@ -255,9 +298,10 @@ export async function cargarHorasAdmin(anioSeleccionado = null) {
             <div style="overflow-x:auto;">
                 <table style="width:100%; border-collapse:collapse; font-family:sans-serif; text-align:left; font-size:13px;">
                     <thead><tr style="background:#f3f4f6; border-bottom:1px solid #e5e7eb;">
-                        <th style="padding:8px;">Voluntario</th><th style="padding:8px; text-align:center;">Serv.</th>
+                        <th style="padding:8px;">Voluntario</th><th style="padding:8px; text-align:center;">Act.</th>
                         <th style="padding:8px; text-align:right;">OPR</th><th style="padding:8px; text-align:right;">NRP</th>
-                        <th style="padding:8px; text-align:right;">EMR</th><th style="padding:8px; text-align:right;">Total</th>
+                        <th style="padding:8px; text-align:right;">FRM</th><th style="padding:8px; text-align:right;">EMR</th>
+                        <th style="padding:8px; text-align:right;">ADM</th><th style="padding:8px; text-align:right;">Total</th>
                     </tr></thead><tbody>${filasHTML}</tbody>
                 </table>
             </div>`;
@@ -271,14 +315,16 @@ export async function cargarHorasAdmin(anioSeleccionado = null) {
 
 function exportarHorasCSV() {
     const { anio, filas } = cacheHorasExport;
-    const cabecera = ['Codigo', 'Voluntario', 'Servicios', 'Horas OPR', 'Horas NRP', 'Horas EMR', `Total Horas ${anio}`];
+    const cabecera = ['Codigo', 'Voluntario', 'Actividades', 'Horas OPR', 'Horas NRP', 'Horas FRM', 'Horas EMR', 'Horas ADM', `Total Horas ${anio}`];
     const lineas = filas.map(f => [
         `"${String(f.codigo).replace(/"/g, '""')}"`,
         `"${String(f.nombre).replace(/"/g, '""')}"`,
         f.servicios,
         String(f.opr).replace('.', ','),
         String(f.nrp).replace('.', ','),
+        String(f.frm).replace('.', ','),
         String(f.emr).replace('.', ','),
+        String(f.adm).replace('.', ','),
         String(f.total).replace('.', ',')
     ].join(';'));
 
@@ -376,12 +422,13 @@ export async function cargarTodosLosEventosEdge() {
 // ARCHIVO: admin.js (PARTE 3A: ORDEN POR FECHA Y CIERRE AL FINAL)
 // =========================================================================
 function renderizarEventosAdmin(cEmergencias, cServicios, lista, suscripciones, usuarios, horasRegistradas) {
-    const traductorTipoBD = { 'emergencias': 'EMR', 'operativos': 'OPR', 'preventivos': 'NRP' };
-    const mapaTabla = { 'EMR': 'emergencias', 'OPR': 'operativos', 'NRP': 'preventivos' };
+    const traductorTipoBD = { 'emergencias': 'EMR', 'operativos': 'OPR', 'preventivos': 'NRP', 'formaciones': 'FRM' };
+    const mapaTabla = { 'EMR': 'emergencias', 'OPR': 'operativos', 'NRP': 'preventivos', 'FRM': 'formaciones' };
     const estilosPorTipo = {
         'EMR': { color: '#dc2626', badge: '🚨 EMERGENCIA' },
         'OPR': { color: '#0284c7', badge: '🔧 OPERATIVO' },
-        'NRP': { color: '#b45309', badge: '🛡️ PREVENTIVO' }
+        'NRP': { color: '#b45309', badge: '🛡️ PREVENTIVO' },
+        'FRM': { color: '#4f46e5', badge: '🎓 FORMACIÓN' }
     };
 
     const mapaNombres = {};
