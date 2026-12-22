@@ -1,4 +1,7 @@
 // js/admin-closed.js - Gestión de horas y voluntarios en eventos cerrados
+
+import { db as supabase } from './supabase-config.js';
+
 window.abrirModalEventoCerrado = async function (eventoId, tipo, titulo, fechaStr) {
   const anio = fechaStr ? new Date(fechaStr).getFullYear() : new Date().getFullYear();
   let modal = document.getElementById("modal-evento-cerrado");
