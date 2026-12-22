@@ -314,7 +314,7 @@ export async function cargarListadoAdmin() {
         <div id="tab-servicios" class="admin-tab-content" style="display:none; background:#fff; padding:20px; border-radius:8px; border:1px solid #e5e7eb; border-top:4px solid #0284c7;">
             <h3 style="margin-top:0; color:#1f2937; margin-bottom:15px;">📋 Gestión de Servicios (OPR / NRP)</h3>
             <form id="form-servicios-unificado" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:20px;">
-                <select name="tipo_servicio" required onchange="const c={'OPR':'#0284c7','NRP':'#b45309','FRM':'#4f46e5'}; this.closest('.admin-tab-content').style.borderTopColor = c[this.value] || '#1f2937'" style="padding:8px; border:1px solid #ccc; border-radius:4px; font-weight:bold;">
+                <select name="tipo_servicio" required onchange="const c={'OPR':'#0284c7','NRP':'#b45309','FRM':'#059669'}; this.closest('.admin-tab-content').style.borderTopColor = c[this.value] || '#1f2937'" style="padding:8px; border:1px solid #ccc; border-radius:4px; font-weight:bold;">
                     <option value="OPR">🔧 Operativo (OPR)</option>
                     <option value="NRP">🛡️ Preventivo (NRP)</option>
                     <option value="FRM">🎓 Formación (FRM)</option>
