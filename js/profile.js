@@ -182,7 +182,7 @@ function renderListaTarjetas(container, eventos) {
         if (evento.tipo === 'emergencias' || evento.tipo === 'EMR') borderStyle = '4px solid #dc2626';
         if (evento.tipo === 'operativos' || evento.tipo === 'OPR') borderStyle = '4px solid #0284c7';
         if (evento.tipo === 'preventivos' || evento.tipo === 'NRP') borderStyle = '4px solid #b45309';
-        if (evento.tipo === 'formaciones' || evento.tipo === 'FRM') borderStyle = '4px solid #4f46e5';
+        if (evento.tipo === 'formaciones' || evento.tipo === 'FRM') borderStyle = '4px solid #059669';
 
         tarjeta.style.cssText = `background: #fff; padding: 15px; border-radius: 6px; border: 1px solid #e5e7eb; border-left: ${borderStyle}; box-shadow: 0 1px 2px rgba(0,0,0,0.05);`;
 
