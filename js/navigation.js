@@ -118,7 +118,7 @@ async function cargarCatalogoPublicoVoluntarios(screenId) {
 
             const oprs = (resOpr.data || []).map(i => ({ ...i, _tipo: 'OPR', _tabla: 'operativos', _color: '#0284c7', _badge: '🔧 OPERATIVO' }));
             const nrps = (resNrp.data || []).map(i => ({ ...i, _tipo: 'NRP', _tabla: 'preventivos', _color: '#b45309', _badge: '🛡️ PREVENTIVO' }));
-            const frms = (resFrm.data || []).map(i => ({ ...i, _tipo: 'FRM', _tabla: 'formaciones', _color: '#4f46e5', _badge: '🎓 FORMACIÓN' }));
+            const frms = (resFrm.data || []).map(i => ({ ...i, _tipo: 'FRM', _tabla: 'formaciones', _color: '#059669', _badge: '🎓 FORMACIÓN' }));
             elementos = [...oprs, ...nrps, ...frms].sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
         } else {
             const resEmr = await supabase.from('emergencias').select('*').is('fecha_fin', null).order('id', { ascending: false });
