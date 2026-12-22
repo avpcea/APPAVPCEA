@@ -1,5 +1,4 @@
 // js/admin-closed.js - Gestión de horas y voluntarios en eventos cerrados
-
 import { db as supabase } from './supabase-config.js';
 
 window.abrirModalEventoCerrado = async function (eventoId, tipo, titulo, fechaStr) {
@@ -12,9 +11,9 @@ window.abrirModalEventoCerrado = async function (eventoId, tipo, titulo, fechaSt
     document.body.appendChild(modal);
   }
 
-  modal.innerHTML = `<div style="background:#fff;border-radius:12px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto;padding:16px;box-shadow:0 10px 25px rgba(0,0,0,.3);">
+  modal.innerHTML = `<div style="background:#fff;border-radius:12px;max-width:480px;width:100%;max-height:90vh;overflow-y:auto;padding:16px;box-shadow:0 10px 25px rgba(0,0,0,.3);font-family:sans-serif;">
     <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">
-      <h3 style="margin:0;font-size:16px;">🔒 ${titulo} (${tipo} - ${anio})</h3>
+      <h3 style="margin:0;font-size:15px;">🔒 ${titulo} (${tipo} - ${anio})</h3>
       <button onclick="document.getElementById('modal-evento-cerrado').style.display='none'" style="border:none;background:none;font-size:20px;cursor:pointer;">✕</button>
     </div>
     <div style="background:#f8fafc;padding:10px;border-radius:8px;margin:12px 0;border:1px solid #cbd5e1;">
@@ -41,20 +40,28 @@ window.abrirModalEventoCerrado = async function (eventoId, tipo, titulo, fechaSt
 async function cargarDatosEventoCerrado(eventoId, tipo, anio) {
   const cont = document.getElementById("closed-lista-participantes");
   const sel = document.getElementById("closed-add-user");
+  const adminId = window.usuario_id || new URLSearchParams(window.location.search).get('admin_id');
+
   try {
     const [resEv, resUsr] = await Promise.all([
-      window.supabaseClient.functions.invoke("admin-recalc-closed-ts", { body: { action: "list", evento_id: eventoId, tipo } }),
-      window.supabaseClient.functions.invoke("admin-list-users-ts", { body: {} })
+      fetch(`${supabase.functionsUrl}/admin-recalc-closed-ts`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: "list", evento_id: eventoId, tipo })
+      }),
+      fetch(`${supabase.functionsUrl}/admin-list-users-ts?admin_id=${adminId}`)
     ]);
-    if (resEv.error) throw resEv.error;
 
-    const usuarios = resUsr.data?.usuarios || resUsr.data || [];
+    const dataEv = await resEv.json();
+    const dataUsr = await resUsr.json();
+    if (!resEv.ok) throw new Error(dataEv.error || "Error cargando evento.");
+
+    const usuarios = dataUsr.data || [];
     sel.innerHTML = `<option value="">-- Seleccionar voluntario --</option>` +
       usuarios.map(u => `<option value="${u.id}">${u.nombre} (${u.codigo_voluntario || "S/C"})</option>`).join("");
 
     const mapaHoras = {};
-    (resEv.data.horas || []).forEach(h => mapaHoras[h.usuario_id] = h.horas);
-    const subs = resEv.data.suscripciones || [];
+    (dataEv.horas || []).forEach(h => mapaHoras[h.usuario_id] = h.horas);
+    const subs = dataEv.suscripciones || [];
 
     if (!subs.length) { cont.innerHTML = "<p style='color:#64748b;'>No hay voluntarios registrados en este evento.</p>"; return; }
     cont.innerHTML = subs.map(s => {
@@ -76,12 +83,14 @@ window.guardarVoluntarioCerrado = async function (eventoId, tipo, anio, uidDirec
   const horas = uidDirecto ? document.getElementById(`hr-ind-${uidDirecto}`).value : document.getElementById("closed-add-horas").value;
   if (!usuario_id || horas === "") return alert("Selecciona voluntario e indica las horas.");
   try {
-    const { error } = await window.supabaseClient.functions.invoke("admin-recalc-closed-ts", {
-      body: { action: "upsert_user", evento_id: eventoId, tipo, usuario_id, horas, anio }
+    const res = await fetch(`${supabase.functionsUrl}/admin-recalc-closed-ts`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: "upsert_user", evento_id: eventoId, tipo, usuario_id, horas, anio })
     });
-    if (error) throw error;
+    const rJson = await res.json();
+    if (!res.ok) throw new Error(rJson.error || "Error guardando");
     await cargarDatosEventoCerrado(eventoId, tipo, anio);
-    if (typeof window.cargarResumenHorasAdmin === "function") window.cargarResumenHorasAdmin();
+    if (typeof window.cargarTodosLosEventosEdge === "function") window.cargarTodosLosEventosEdge();
   } catch (e) { alert("Error guardando: " + e.message); }
 };
 
@@ -89,11 +98,13 @@ window.ejecutarRecalculoGlobal = async function (eventoId, tipo, anio) {
   const horas = document.getElementById("recalc-all-horas").value;
   if (horas === "" || !confirm(`¿Asignar ${horas}h a TODOS los participantes de este evento?`)) return;
   try {
-    const { error } = await window.supabaseClient.functions.invoke("admin-recalc-closed-ts", {
-      body: { action: "recalc_all", evento_id: eventoId, tipo, horas, anio }
+    const res = await fetch(`${supabase.functionsUrl}/admin-recalc-closed-ts`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: "recalc_all", evento_id: eventoId, tipo, horas, anio })
     });
-    if (error) throw error;
+    const rJson = await res.json();
+    if (!res.ok) throw new Error(rJson.error || "Error recalculando");
     await cargarDatosEventoCerrado(eventoId, tipo, anio);
-    if (typeof window.cargarResumenHorasAdmin === "function") window.cargarResumenHorasAdmin();
+    if (typeof window.cargarTodosLosEventosEdge === "function") window.cargarTodosLosEventosEdge();
   } catch (e) { alert("Error recalculando: " + e.message); }
 };
