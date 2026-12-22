@@ -428,7 +428,7 @@ function renderizarEventosAdmin(cEmergencias, cServicios, lista, suscripciones, 
         'EMR': { color: '#dc2626', badge: '🚨 EMERGENCIA' },
         'OPR': { color: '#0284c7', badge: '🔧 OPERATIVO' },
         'NRP': { color: '#b45309', badge: '🛡️ PREVENTIVO' },
-        'FRM': { color: '#4f46e5', badge: '🎓 FORMACIÓN' }
+        'FRM': { color: '#059669', badge: '🎓 FORMACIÓN' }
     };
 
     const mapaNombres = {};
