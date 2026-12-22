@@ -3,6 +3,8 @@
 // =========================================================================
 import { db as supabase } from './supabase-config.js';
 
+import './admin-closed.js';
+
 export async function cargarConfiguracionesGlobalesForm() {
     const txtToken = document.getElementById('cfg-token-global');
     const txtVersion = document.getElementById('cfg-version-minima');
