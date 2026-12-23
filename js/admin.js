@@ -437,14 +437,19 @@ function renderizarEventosAdmin(cEmergencias, cServicios, lista, suscripciones, 
     const mapaNombres = {};
     usuarios.forEach(u => { mapaNombres[u.id] = u.nombre; });
 
-    // 1. Abiertos arriba (ordenados por fecha) | 2. Cerrados abajo al final
+    // 1. Abiertos arriba (más recientes primero) | 2. Cerrados abajo (más recientes primero)
     const listaEnriquecida = lista.map(item => {
         const tipoNorm = String(item.tipo).toLowerCase();
         const codigoCorto = traductorTipoBD[tipoNorm] || item.tipo.toUpperCase();
         const estaCerrado = Boolean(item.fecha_fin);
         const tieneHoras = horasRegistradas.some(h => String(h.evento_id) === String(item.id) && String(h.tipo).trim().toUpperCase() === codigoCorto);
         return { ...item, tipoNorm, codigoCorto, estaCerrado, tieneHoras };
-    }).sort((a, b) => Number(a.estaCerrado) - Number(b.estaCerrado) || new Date(a.fecha || 0) - new Date(b.fecha || 0));
+    }).sort((a, b) => {
+        if (a.estaCerrado !== b.estaCerrado) return Number(a.estaCerrado) - Number(b.estaCerrado);
+        const fechaA = new Date(a.fecha || a.fecha_inicio || 0).getTime();
+        const fechaB = new Date(b.fecha || b.fecha_inicio || 0).getTime();
+        return fechaB - fechaA;
+    });
 
     cEmergencias.innerHTML = '';
     cServicios.innerHTML = '';
