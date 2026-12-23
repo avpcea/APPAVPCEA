@@ -396,6 +396,8 @@ export async function cargarRolesAdmin() {
     }
 }
 
+window.cargarTodosLosEventosEdge = cargarTodosLosEventosEdge;
+
 export async function cargarTodosLosEventosEdge() {
     const cEmergencias = document.getElementById('contenedor-listado-emergencias');
     const cServicios = document.getElementById('contenedor-listado-servicios');
