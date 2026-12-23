@@ -478,6 +478,7 @@ function renderizarEventosAdmin(cEmergencias, cServicios, lista, suscripciones, 
                     ${!cerrado ? `<button class="btn-suscripcion-cross" style="padding:4px 8px; font-size:11px; background:#1f2937; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">+ Inscribir</button>` : ''}
                     ${(!item.tieneHoras && !cerrado) ? `<button class="btn-asignar-horas" style="padding:4px 8px; font-size:11px; background:#059669; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">⏱️ Horas</button>` : ''}
                     ${!cerrado ? `<button class="btn-cerrar-evento" style="padding:4px 8px; font-size:11px; background:#dc2626; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">🔒 Cerrar</button>` : ''}
+                    ${cerrado ? `<button class="btn-gestionar-cerrado" style="padding:4px 8px; font-size:11px; background:#475569; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">⚙️ Gestionar</button>` : ''}
                 </div>
             </div>
             <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #e5e7eb;">
@@ -492,10 +493,9 @@ function renderizarEventosAdmin(cEmergencias, cServicios, lista, suscripciones, 
             if (!item.tieneHoras) return alert("⚠️ Primero debes calcular y asignar las horas de este evento antes de poder cerrarlo.");
             cerrarEventoAdmin(item.id, tablaFisica);
         });
-
-        if (item.codigoCorto === 'EMR') cEmergencias.appendChild(divNode);
-        else cServicios.appendChild(divNode);
-    });
+        divNode.querySelector('.btn-gestionar-cerrado')?.addEventListener('click', () => {
+            window.abrirModalEventoCerrado(item.id, item.codigoCorto, tituloVisual, item.fecha || item.fecha_inicio || '');
+        });
 
     const vacio = `<p style="color:#9ca3af; font-size:13px; margin:0; padding:5px;">No constan elementos activos.</p>`;
     if (!cEmergencias.children.length) cEmergencias.innerHTML = vacio;
