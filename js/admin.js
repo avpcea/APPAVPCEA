@@ -499,7 +499,12 @@ function renderizarEventosAdmin(cEmergencias, cServicios, lista, suscripciones, 
             window.abrirModalEventoCerrado(item.id, item.codigoCorto, tituloVisual, item.fecha || item.fecha_inicio || '');
         });
 
+        if (item.codigoCorto === 'EMR') cEmergencias.appendChild(divNode);
+        else cServicios.appendChild(divNode);
+    });
+
     const vacio = `<p style="color:#9ca3af; font-size:13px; margin:0; padding:5px;">No constan elementos activos.</p>`;
+
     if (!cEmergencias.children.length) cEmergencias.innerHTML = vacio;
     if (!cServicios.children.length) cServicios.innerHTML = vacio;
 }
