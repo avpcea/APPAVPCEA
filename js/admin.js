@@ -2,7 +2,6 @@
 // ARCHIVO: admin.js (PARTE 1: PARÁMETROS, VOLUNTARIOS Y FORMULARIO UNIFICADO)
 // =========================================================================
 import { db as supabase } from './supabase-config.js';
-
 import './admin-closed.js';
 
 export async function cargarConfiguracionesGlobalesForm() {
