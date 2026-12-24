@@ -110,3 +110,20 @@ window.ejecutarRecalculoGlobal = async function (eventoId, tipo, anio) {
     if (typeof window.cargarTodosLosEventosEdge === "function") window.cargarTodosLosEventosEdge();
   } catch (e) { alert("Error recalculando: " + e.message); }
 };
+
+window.eliminarVoluntarioCerrado = async function (eventoId, tipo, anio, usuario_id, nombre) {
+  if (!confirm(`¿Quitar a ${nombre} de este evento y restar sus horas?`)) return;
+  try {
+    const res = await fetch(`${supabase.functionsUrl}/admin-recalc-closed-ts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: "delete_user", evento_id: eventoId, tipo, usuario_id })
+    });
+    const rJson = await res.json();
+    if (!res.ok) throw new Error(rJson.error || "Error eliminando voluntario");
+    await cargarDatosEventoCerrado(eventoId, tipo, anio);
+    if (typeof window.cargarTodosLosEventosEdge === "function") window.cargarTodosLosEventosEdge();
+  } catch (e) {
+    alert("Error al eliminar: " + e.message);
+  }
+};
