@@ -67,11 +67,13 @@ async function cargarDatosEventoCerrado(eventoId, tipo, anio) {
     cont.innerHTML = subs.map(s => {
       const hActual = mapaHoras[s.usuario_id] ?? 0;
       const nombre = s.usuarios?.nombre || "Voluntario";
+      const nombreEsc = nombre.replace(/'/g, "\\'");
       return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f1f5f9;">
         <span>${nombre}</span>
         <div style="display:flex;gap:4px;align-items:center;">
           <input type="number" step="0.5" value="${hActual}" id="hr-ind-${s.usuario_id}" style="width:60px;padding:4px;border:1px solid #cbd5e1;border-radius:4px;text-align:right;">
-          <button onclick="guardarVoluntarioCerrado('${eventoId}','${tipo}',${anio},'${s.usuario_id}')" style="background:#475569;color:#fff;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">💾</button>
+          <button onclick="guardarVoluntarioCerrado('${eventoId}','${tipo}',${anio},'${s.usuario_id}')" title="Guardar horas" style="background:#475569;color:#fff;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">💾</button>
+          <button onclick="eliminarVoluntarioCerrado('${eventoId}','${tipo}',${anio},'${s.usuario_id}','${nombreEsc}')" title="Quitar del evento" style="background:#dc2626;color:#fff;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;">🗑️</button>
         </div>
       </div>`;
     }).join("");
